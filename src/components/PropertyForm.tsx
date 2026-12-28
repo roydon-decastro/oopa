@@ -81,9 +81,16 @@ export default function PropertyForm({ action, initial, defaultType = "condo", e
         <Field label="Security deposit (months)">
           <input className="input" name="depositMonths" type="number" min={0} max={12} defaultValue={p?.depositMonths ?? 2} />
         </Field>
-        <Field label="Available from">
-          <input className="input" name="availableFrom" type="date" defaultValue={p?.availableFrom ?? ""} />
-        </Field>
+        {p?.status === "rented" ? (
+          <Field label="Occupied, available from">
+            <input className="input" name="vacantFrom" type="date" defaultValue={p.vacantFrom ?? ""} />
+            <span className="mt-1 block text-xs text-slate-500">Set a date to show this place to renters before your tenant leaves. Leave blank to keep it hidden.</span>
+          </Field>
+        ) : (
+          <Field label="Available from">
+            <input className="input" name="availableFrom" type="date" defaultValue={p?.availableFrom ?? ""} />
+          </Field>
+        )}
         <label className="flex items-center gap-2 self-end pb-2 text-sm">
           <input type="checkbox" name="petsAllowed" defaultChecked={p?.petsAllowed} className="size-4 accent-emerald-700" />
           Pets allowed

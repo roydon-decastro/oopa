@@ -205,6 +205,8 @@ export const property = pgTable(
     petsAllowed: boolean("pets_allowed").notNull().default(false),
     minLeaseMonths: smallint("min_lease_months").notNull().default(12),
     availableFrom: date("available_from"),
+    // Only for a "rented" unit: the day it becomes free. Set = renters can already see it, with this date; null = hidden.
+    vacantFrom: date("vacant_from"),
     // Philippine address
     street: text("street"),
     barangay: text("barangay"),

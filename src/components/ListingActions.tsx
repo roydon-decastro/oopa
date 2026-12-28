@@ -2,15 +2,25 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { adjustBeds, deleteProperty, setStatus } from "@/app/dashboard/actions";
+import { adjustBeds, deleteProperty, postOccupied, setStatus } from "@/app/dashboard/actions";
+import { todayPH } from "@/lib/stay";
 import CopyApplyLink from "./CopyApplyLink";
 
 type Status = "draft" | "active" | "rented" | "archived";
 
-export default function ListingActions({ id, status, beds, bnb = false }: { id: string; status: Status; bnb?: boolean; beds?: { total: number; taken: number } | null }) {
+export default function ListingActions({ id, status, beds, bnb = false, vacantFrom = null }: { id: string; status: Status; bnb?: boolean; vacantFrom?: string | null; beds?: { total: number; taken: number } | null }) {
   const [pending, start] = useTransition();
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState("");
+  const [posting, setPosting] = useState(false);
+  const [freeOn, setFreeOn] = useState(vacantFrom ?? "");
+  const post = (date: string) => start(async () => {
+    const e = (await postOccupied(id, date))?.error ?? "";
+    setError(e);
+    if (!e) setPosting(false);
+  });
+  // Whole units, or rooms where every bed is taken. Other rooms are listed already while they have a free bed.
+  const canPost = !bnb && (status === "active" || status === "rented") && (!beds || beds.taken >= beds.total);
   const run = (fn: () => Promise<void>) => start(fn);
 
   const toggles: [Status, string][] =
@@ -21,7 +31,7 @@ export default function ListingActions({ id, status, beds, bnb = false }: { id: 
     : [["active", "Publish"]];
 
   return (
-    <div className={`flex flex-wrap gap-2 text-sm ${pending ? "opacity-50" : ""}`}>
+    <div className={`flex flex-wrap gap-2 text-sm sm:max-w-xs sm:justify-end lg:max-w-md ${pending ? "opacity-50" : ""}`}>
       <Link href={`/dashboard/properties/${id}/edit`} className="btn-outline px-3 py-1.5">Edit</Link>
       {status !== "archived" && !bnb && <CopyApplyLink propertyId={id} compact />}
       {beds && (
@@ -38,6 +48,17 @@ export default function ListingActions({ id, status, beds, bnb = false }: { id: 
           {label}
         </button>
       ))}
+      {canPost && (posting ? (
+        <span className="flex flex-wrap items-center gap-2 rounded-md border border-slate-300 p-2">
+          <label className="flex items-center gap-2">Occupied, available from
+            <input className="input w-36 py-1" type="date" min={todayPH()} value={freeOn} onChange={(e) => setFreeOn(e.target.value)} /></label>
+          <button className="btn px-3 py-1" disabled={pending || !freeOn} onClick={() => post(freeOn)}>Post</button>
+          <button className="text-slate-500" onClick={() => setPosting(false)}>Cancel</button>
+        </span>
+      ) : (
+        <button className="btn-outline px-3 py-1.5" disabled={pending} onClick={() => setPosting(true)}>{status === "rented" && vacantFrom ? "Change date" : "Occupied, available from…"}</button>
+      ))}
+      {status === "rented" && vacantFrom && <button className="btn-outline px-3 py-1.5" disabled={pending} onClick={() => post("")}>Hide from renters</button>}
       {confirming ? (
         <span className="flex items-center gap-2">
           <button className="rounded-md bg-red-600 px-3 py-1.5 text-white" disabled={pending}

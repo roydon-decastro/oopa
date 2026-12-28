@@ -9,6 +9,7 @@ import { application, leaseContract, property, user as userTable } from "@/db/sc
 import { ContractFields, LessorProfile, MAX_CONTRACT_LENGTH } from "@/lib/contract";
 import { sendEmail } from "@/lib/email";
 import { requireOwner, requireUser } from "@/lib/session";
+import { isPosted } from "@/lib/visibility";
 
 export type ContractState = { error?: string } | undefined;
 
@@ -21,7 +22,7 @@ export async function saveContract(applicationId: string, _prev: ContractState, 
   const row = await db.query.application.findFirst({
     where: eq(application.id, applicationId),
     with: {
-      property: { columns: { id: true, ownerId: true, title: true, status: true, bedsTotal: true, buildingId: true }, with: { owner: { columns: { name: true } } } },
+      property: { columns: { id: true, ownerId: true, title: true, status: true, vacantFrom: true, bedsTotal: true, buildingId: true }, with: { owner: { columns: { name: true } } } },
       renter: { columns: { email: true } }, contract: true,
     },
   });
@@ -51,9 +52,11 @@ export async function saveContract(applicationId: string, _prev: ContractState, 
 
   // Once the contract goes out, the place is spoken for: take the listing off the site (same as "Unpublish").
   // Per-bed rooms stay listed while beds are free; approving the renter already took their bed.
-  const unpublish = send && !wasSent && row.property.status === "active" && row.property.bedsTotal == null;
+  // A unit posted while still occupied stays occupied, and is only hidden again.
+  const posted = isPosted(row.property);
+  const unpublish = send && !wasSent && (posted || (row.property.status === "active" && row.property.bedsTotal == null));
   if (unpublish) {
-    await db.update(property).set({ status: "draft" }).where(eq(property.id, row.property.id));
+    await db.update(property).set(posted ? { vacantFrom: null } : { status: "draft" }).where(eq(property.id, row.property.id));
     revalidatePath(`/listings/${row.property.id}`);
     revalidatePath("/listings");
     revalidatePath("/dashboard");

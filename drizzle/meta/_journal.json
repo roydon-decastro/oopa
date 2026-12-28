@@ -78,6 +78,13 @@
       "when": 1798438570353,
       "tag": "0010_bnb",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798439776799,
+      "tag": "0012_vacant_from",
+      "breakpoints": true
     }
   ]
 }

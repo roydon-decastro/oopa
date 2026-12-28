@@ -5,7 +5,8 @@ import { booking, building, buildingPhoto, property, propertyPhoto } from "@/db/
 import { requireOwner } from "@/lib/session";
 import { savePhone } from "./actions";
 import { priceLabel } from "@/lib/format";
-import { isBnb, todayPH } from "@/lib/stay";
+import { isPosted } from "@/lib/visibility";
+import { isBnb, shortDate, todayPH } from "@/lib/stay";
 import { isCommercial } from "@/lib/units";
 import { STATUS_LABEL } from "@/lib/ph";
 import ListingActions from "@/components/ListingActions";
@@ -154,10 +155,11 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                 </div>
                 <Link href={`/listings/${l.id}`} className="mt-1 block truncate font-semibold hover:text-emerald-700">{l.title}</Link>
                 <p className="text-sm text-slate-600">
+                  {isPosted(l) && <span className="font-medium text-sky-800">Listed, free from {shortDate(l.vacantFrom!)} · </span>}
                   {priceLabel(l)} · {[l.barangay, l.city, l.province].filter(Boolean).join(", ")}
                 </p>
               </div>
-              <ListingActions id={l.id} bnb={isBnb(l)} status={l.status} beds={l.bedsTotal != null ? { total: l.bedsTotal, taken: l.bedsTaken } : null} />
+              <ListingActions id={l.id} bnb={isBnb(l)} vacantFrom={l.vacantFrom} status={l.status} beds={l.bedsTotal != null ? { total: l.bedsTotal, taken: l.bedsTaken } : null} />
             </li>
           ))}
         </ul>

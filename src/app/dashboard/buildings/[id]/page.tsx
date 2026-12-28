@@ -4,6 +4,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { building, buildingPhoto, property } from "@/db/schema";
 import { requireOwner } from "@/lib/session";
+import { isCommercial } from "@/lib/units";
 import UnitGrid from "@/components/UnitGrid";
 
 export const metadata = { title: "Building · Oopa" };
@@ -25,6 +26,7 @@ export default async function BuildingDashboard({
   if (!b) notFound();
   const units = b.units.map((u) => ({
     id: u.id, unitLabel: u.unitLabel, floor: u.floor, status: u.status, monthlyRentPhp: u.monthlyRentPhp, bedrooms: u.bedrooms,
+    commercial: isCommercial(u),
     removed: !!u.removedAt,
     bedsTotal: u.bedsTotal, bedsTaken: u.bedsTaken,
     pending: u.applications.filter((a) => a.status === "submitted").length,
@@ -53,13 +55,13 @@ export default async function BuildingDashboard({
       {created && (
         <p className="mt-6 rounded-md bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
           {b.isDormitory
-            ? <>Created {created} rooms. Use the − and + buttons on each room to set how many beds are already taken, then list the rooms with free beds.</>
+            ? <>Created {created} {units.some((u) => u.commercial) ? "rooms and commercial units" : "rooms"}. Use the − and + buttons on each room to set how many beds are already taken, then list the rooms with free beds.</>
             : <>Created {created} units. Tick the occupied ones and click <strong>Mark occupied</strong>, then list the vacant ones.</>}
         </p>
       )}
       {saved && <p className="mt-6 rounded-md bg-emerald-50 px-4 py-3 text-sm text-emerald-800">Changes saved.</p>}
       <div className="mt-8">
-        <UnitGrid buildingId={b.id} units={units} dorm={b.isDormitory} />
+        <UnitGrid buildingId={b.id} units={units} floorCount={b.floors} dorm={b.isDormitory} />
       </div>
     </main>
   );

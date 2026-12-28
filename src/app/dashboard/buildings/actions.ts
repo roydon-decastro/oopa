@@ -1,17 +1,18 @@
 "use server";
 
-import { and, asc, eq, inArray, isNotNull, isNull, max, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNotNull, isNull, max, ne, notExists, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/db";
-import { building, buildingPhoto, property, propertyPhoto } from "@/db/schema";
+import { application, building, buildingPhoto, meterReading, property, propertyPhoto, type Building } from "@/db/schema";
 import { requireOwner } from "@/lib/session";
 import { checkPhotos, photosFrom } from "@/lib/photos";
 import { deletePhoto as removeFile, uploadPhoto } from "@/lib/storage";
 import { parseUtilities } from "@/lib/utility-input";
 import { parseRules } from "@/lib/dorm";
 import { parseLeaseTerms } from "@/lib/lease";
+import { MAX_FLOORS, MAX_UNITS, isCommercial, unitTitle, unitsOnFloor, type FloorPlan } from "@/lib/units";
 
 export type BuildingFormState = { error?: string } | undefined;
 
@@ -30,7 +31,7 @@ const opt = z.preprocess((v) => (v === "" || v == null ? undefined : v), z.coerc
 // Defaults applied to every generated unit; each unit can be edited afterwards.
 const UnitTemplate = z.object({
   floors: z.coerce.number().int().min(1, "At least 1 floor.").max(60),
-  unitsPerFloor: z.coerce.number().int().min(1, "At least 1 unit per floor.").max(40),
+  unitsPerFloor: z.coerce.number().int().min(0).max(40),
   type: z.enum(["condo", "apartment", "house", "townhouse", "room", "bedspace", "commercial"]),
   monthlyRentPhp: z.coerce.number({ message: "Enter the monthly rent." }).positive("Monthly rent must be more than ₱0."),
   depositMonths: z.coerce.number().int().min(0).max(12),
@@ -49,8 +50,26 @@ const DormTemplate = z.object({
   bedsPerRoom: z.coerce.number({ message: "Enter how many beds each room has." }).int().min(1, "At least 1 bed per room.").max(50),
 });
 
-const titleFor = (buildingName: string, label: string, dorm = false) => `${buildingName} – ${dorm ? "Room" : "Unit"} ${label}`;
-const labelFor = (floor: number, n: number) => `${floor}${String(n).padStart(2, "0")}`;
+// Commercial units (shops, offices) in a mixed-use building.
+const CommercialTemplate = z.object({
+  commercialRentPhp: z.coerce.number({ message: "Enter the monthly rent for the commercial units." }).positive("Enter the monthly rent for the commercial units."),
+  commercialAreaSqm: opt,
+});
+
+const PerFloor = z.array(z.coerce.number().int().min(0).max(40, "At most 40 units per floor."));
+
+/** Units on each floor: the same everywhere, or set floor by floor when the owner says floors differ. */
+function floorPlans(formData: FormData, floors: number, perFloor: number): FloorPlan[] | { error: string } {
+  if (formData.get("customFloors") !== "on") {
+    return Array.from({ length: floors }, (_, i) => ({ floor: i + 1, units: perFloor, commercial: 0 }));
+  }
+  const units = PerFloor.safeParse(formData.getAll("floorUnits"));
+  const commercial = PerFloor.safeParse(formData.getAll("floorCommercial"));
+  if (!units.success || !commercial.success || units.data.length !== floors || commercial.data.length !== floors) {
+    return { error: "Enter how many units each floor has (0 to 40)." };
+  }
+  return units.data.map((n, i) => ({ floor: i + 1, units: n, commercial: commercial.data[i] }));
+}
 
 function parseBuilding(formData: FormData) {
   return BuildingInput.safeParse({ ...Object.fromEntries(formData), amenities: formData.getAll("amenities").map(String) });
@@ -91,36 +110,44 @@ export async function createBuilding(_prev: BuildingFormState, formData: FormDat
   if ("error" in lease) return { error: lease.error };
   const util = parseUtilities(formData);
   if ("error" in util) return { error: util.error };
-  if (t.data.floors * t.data.unitsPerFloor > 500) return { error: `That's more than 500 ${dorm ? "rooms" : "units"}. Please contact us for very large buildings.` };
+  const plans = floorPlans(formData, t.data.floors, t.data.unitsPerFloor);
+  if ("error" in plans) return plans;
+  const newUnits = plans.flatMap((p) => unitsOnFloor(p));
+  if (newUnits.length === 0) return { error: `Add at least 1 ${dorm ? "room" : "unit"}.` };
+  if (newUnits.length > MAX_UNITS) return { error: `That's more than ${MAX_UNITS} ${dorm ? "rooms" : "units"}. Please contact us for very large buildings.` };
+  const c = newUnits.some((u) => u.commercial) ? CommercialTemplate.safeParse(Object.fromEntries(formData)) : null;
+  if (c && !c.success) return { error: c.error.issues[0].message };
   const files = photosFrom(formData);
   const photoErr = checkPhotos(files);
   if (photoErr) return { error: photoErr };
 
-  const { floors, unitsPerFloor, publish, ...unit } = t.data;
+  const { floors, publish, ...unit } = t.data;
   const [row] = await db.insert(building).values({ ...b.data, ...util.data, ...rules, ...lease, isDormitory: dorm, ownerId: user.id, floors })
     .returning({ id: building.id });
 
-  const units = [];
-  for (let f = 1; f <= floors; f++) {
-    for (let n = 1; n <= unitsPerFloor; n++) {
-      const label = labelFor(f, n);
-      units.push({
-        ...unit,
-        ownerId: user.id,
-        buildingId: row.id,
-        unitLabel: label,
-        floor: f,
-        title: titleFor(b.data.name, label, dorm),
-        bedsTotal,
-        bedsTaken: 0,
-        status: publish ? ("active" as const) : ("draft" as const),
-        street: b.data.street,
-        barangay: b.data.barangay,
-        city: b.data.city,
-        province: b.data.province,
-      });
-    }
-  }
+  const units = newUnits.map(({ label, floor, commercial }) => {
+    const kind = commercial && c?.success
+      ? {
+          type: "commercial" as const, monthlyRentPhp: c.data.commercialRentPhp, floorAreaSqm: c.data.commercialAreaSqm,
+          bedrooms: 0, bathrooms: 1, furnishing: undefined, petsAllowed: false, bedsTotal: null,
+        }
+      : { bedsTotal };
+    const values = { ...unit, ...kind };
+    return {
+      ...values,
+      ownerId: user.id,
+      buildingId: row.id,
+      unitLabel: label,
+      floor,
+      title: unitTitle(b.data.name, label, values.type, dorm),
+      bedsTaken: 0,
+      status: publish ? ("active" as const) : ("draft" as const),
+      street: b.data.street,
+      barangay: b.data.barangay,
+      city: b.data.city,
+      province: b.data.province,
+    };
+  });
   await db.insert(property).values(units);
   await saveBuildingPhotos(row.id, user.id, files);
   revalidatePath("/dashboard");
@@ -142,10 +169,10 @@ export async function updateBuilding(id: string, _prev: BuildingFormState, formD
   if ("error" in lease) return { error: lease.error };
   await db.update(building).set({ ...b.data, ...util.data, ...parseRules(formData), ...lease }).where(eq(building.id, id));
   // Keep every unit's address and title in sync with the building.
-  const units = await db.select({ id: property.id, unitLabel: property.unitLabel }).from(property).where(eq(property.buildingId, id));
+  const units = await db.select({ id: property.id, unitLabel: property.unitLabel, type: property.type }).from(property).where(eq(property.buildingId, id));
   for (const u of units) {
     await db.update(property).set({
-      title: titleFor(b.data.name, u.unitLabel ?? "", existing.isDormitory),
+      title: unitTitle(b.data.name, u.unitLabel ?? "", u.type, existing.isDormitory),
       street: b.data.street, barangay: b.data.barangay, city: b.data.city, province: b.data.province,
     }).where(eq(property.id, u.id));
   }
@@ -155,36 +182,133 @@ export async function updateBuilding(id: string, _prev: BuildingFormState, formD
   redirect(`/dashboard/buildings/${id}?saved=1`);
 }
 
-/** Adds one unit, copying rent and size from the most similar existing unit (same position on the floor below). */
+type Sibling = typeof property.$inferSelect;
+
+const money = z.preprocess((v) => (v === "" || v == null ? undefined : v),
+  z.coerce.number().positive("Rent must be more than ₱0.").max(10_000_000, "That rent is too high.").optional());
+
+/** A new draft unit, copying rent and size from the most similar unit of the same kind (same position on the nearest lower floor). */
+function newUnit(b: Building, siblings: Sibling[], u: { label: string; floor: number; commercial: boolean }, rent?: number) {
+  const alike = siblings.filter((s) => isCommercial(s) === u.commercial).sort((x, y) => (y.floor ?? 0) - (x.floor ?? 0));
+  const template = alike.find((s) => s.unitLabel?.slice(-2) === u.label.slice(-2)) ?? alike[0];
+  const monthlyRentPhp = rent ?? template?.monthlyRentPhp;
+  if (!monthlyRentPhp) return { error: `Enter the monthly rent for the ${u.commercial ? "commercial units" : b.isDormitory ? "rooms" : "units"}.` };
+  const type = u.commercial ? "commercial" as const : template?.type ?? (b.isDormitory ? "bedspace" as const : "apartment" as const);
+  return {
+    values: {
+      ownerId: b.ownerId, buildingId: b.id, unitLabel: u.label, floor: u.floor, status: "draft" as const, type,
+      title: unitTitle(b.name, u.label, type, b.isDormitory),
+      bedsTotal: u.commercial ? null : template ? template.bedsTotal : b.isDormitory ? 4 : null, bedsTaken: 0,
+      monthlyRentPhp,
+      depositMonths: template?.depositMonths ?? 2, advanceMonths: template?.advanceMonths ?? 1,
+      bedrooms: template?.bedrooms ?? (u.commercial || b.isDormitory ? 0 : 1), bathrooms: template?.bathrooms ?? 1,
+      floorAreaSqm: template?.floorAreaSqm, furnishing: template?.furnishing, petsAllowed: template?.petsAllowed ?? false,
+      minLeaseMonths: template?.minLeaseMonths ?? 12,
+      street: b.street, barangay: b.barangay, city: b.city, province: b.province,
+    },
+  };
+}
+
+/** Adds one unit, copying rent and size from a similar unit. */
 export async function addUnit(buildingId: string, _prev: BuildingFormState, formData: FormData): Promise<BuildingFormState> {
   const { user } = await requireOwner();
   const b = await ownedBuilding(buildingId, user.id);
+  const commercial = formData.get("commercial") === "on";
+  const word = b.isDormitory && !commercial ? "room" : "unit";
   const label = String(formData.get("unitLabel") ?? "").trim();
   const floor = Number(formData.get("floor"));
-  if (!label || label.length > 20) return { error: `Enter a ${b.isDormitory ? "room" : "unit"} number, e.g. 106.` };
-  if (!Number.isInteger(floor) || floor < 1 || floor > 200) return { error: "Enter a valid floor number." };
+  if (!label || label.length > 20) return { error: `Enter a ${word} number, e.g. 106.` };
+  if (!Number.isInteger(floor) || floor < 1 || floor > MAX_FLOORS) return { error: "Enter a valid floor number." };
+  const rent = money.safeParse(formData.get("rent"));
+  if (!rent.success) return { error: rent.error.issues[0].message };
 
   const siblings = await db.query.property.findMany({ where: eq(property.buildingId, buildingId), orderBy: asc(property.unitLabel) });
-  if (siblings.some((s) => s.unitLabel === label)) return { error: `${b.isDormitory ? "Room" : "Unit"} ${label} already exists.` };
-  const template = siblings.find((s) => s.unitLabel?.slice(-2) === label.slice(-2)) ?? siblings[0];
-
-  await db.insert(property).values({
-    ownerId: user.id, buildingId, unitLabel: label, floor, title: titleFor(b.name, label, b.isDormitory), status: "draft",
-    type: template?.type ?? (b.isDormitory ? "bedspace" : "apartment"),
-    bedsTotal: template?.bedsTotal ?? (b.isDormitory ? 4 : null), bedsTaken: 0,
-    monthlyRentPhp: template?.monthlyRentPhp ?? 0.01,
-    depositMonths: template?.depositMonths ?? 2, advanceMonths: template?.advanceMonths ?? 1,
-    bedrooms: template?.bedrooms ?? 1, bathrooms: template?.bathrooms ?? 1,
-    floorAreaSqm: template?.floorAreaSqm, furnishing: template?.furnishing, petsAllowed: template?.petsAllowed ?? false,
-    minLeaseMonths: template?.minLeaseMonths ?? 12,
-    street: b.street, barangay: b.barangay, city: b.city, province: b.province,
-  });
+  if (siblings.some((s) => s.unitLabel === label)) return { error: `${word === "room" ? "Room" : "Unit"} ${label} already exists.` };
+  const unit = newUnit(b, siblings, { label, floor, commercial }, rent.data);
+  if ("error" in unit) return unit;
+  await db.insert(property).values(unit.values);
   if (floor > b.floors) await db.update(building).set({ floors: floor }).where(eq(building.id, buildingId));
-  revalidatePath(`/dashboard/buildings/${buildingId}`);
+  revalidateBuilding(buildingId);
   return undefined;
 }
 
-export async function setUnitsStatus(buildingId: string, unitIds: string[], status: "draft" | "active" | "rented") {
+const NewFloors = z.object({
+  count: z.coerce.number().int().min(1, "Add at least 1 floor.").max(50, "Add up to 50 floors at a time."),
+  units: z.coerce.number().int().min(0).max(40, "At most 40 per floor."),
+  commercial: z.coerce.number().int().min(0).max(40, "At most 40 commercial units per floor."),
+  rent: money,
+  commercialRent: money,
+});
+
+/** Adds floors on top of the building, e.g. after it's been extended. Their units start as not listed. */
+export async function addFloors(buildingId: string, _prev: BuildingFormState, formData: FormData): Promise<BuildingFormState> {
+  const { user } = await requireOwner();
+  const b = await ownedBuilding(buildingId, user.id);
+  const parsed = NewFloors.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const d = parsed.data;
+  const siblings = await db.query.property.findMany({ where: eq(property.buildingId, buildingId), orderBy: asc(property.unitLabel) });
+  const top = Math.max(b.floors, ...siblings.map((s) => s.floor ?? 1));
+  if (top + d.count > MAX_FLOORS) return { error: `A building can have up to ${MAX_FLOORS} floors.` };
+  if (siblings.length + d.count * (d.units + d.commercial) > MAX_UNITS) return { error: `That's more than ${MAX_UNITS} units in one building. Please contact us for very large buildings.` };
+
+  const used = new Set(siblings.map((s) => s.unitLabel ?? ""));
+  const rows = [];
+  for (let floor = top + 1; floor <= top + d.count; floor++) {
+    for (const u of unitsOnFloor({ floor, units: d.units, commercial: d.commercial }, used)) {
+      const unit = newUnit(b, siblings, u, u.commercial ? d.commercialRent : d.rent);
+      if ("error" in unit) return unit;
+      rows.push(unit.values);
+    }
+  }
+  if (rows.length) await db.insert(property).values(rows);
+  await db.update(building).set({ floors: top + d.count }).where(eq(building.id, buildingId));
+  revalidateBuilding(buildingId);
+  return undefined;
+}
+
+/** Removes the top floor when it has no units left. */
+export async function removeTopFloor(buildingId: string) {
+  const { user } = await requireOwner();
+  const b = await ownedBuilding(buildingId, user.id);
+  const onTop = await db.$count(property, and(eq(property.buildingId, buildingId), gte(property.floor, b.floors)));
+  if (b.floors <= 1 || onTop > 0) return;
+  await db.update(building).set({ floors: b.floors - 1 }).where(eq(building.id, buildingId));
+  revalidateBuilding(buildingId);
+}
+
+/**
+ * Deletes units that don't exist in the real building. Units with history (occupied, any application, contract or
+ * meter reading) are kept, because deleting them would erase those records; the owner can mark them "not for rent".
+ */
+export async function deleteUnits(buildingId: string, unitIds: string[]): Promise<{ deleted: number; kept: string[] }> {
+  const { user } = await requireOwner();
+  await ownedBuilding(buildingId, user.id);
+  if (!unitIds.length) return { deleted: 0, kept: [] };
+  const picked = await db.query.property.findMany({
+    where: and(eq(property.buildingId, buildingId), inArray(property.id, unitIds)),
+    columns: { id: true, unitLabel: true }, orderBy: asc(property.unitLabel), with: { photos: { columns: { url: true } } },
+  });
+  // The conditions are part of the DELETE so an application sent at the same moment is never lost.
+  const gone = await db.delete(property).where(and(
+    eq(property.buildingId, buildingId), inArray(property.id, unitIds),
+    ne(property.status, "rented"), eq(property.bedsTaken, 0),
+    notExists(db.select({ id: application.id }).from(application).where(eq(application.propertyId, property.id))),
+    notExists(db.select({ id: meterReading.id }).from(meterReading).where(eq(meterReading.propertyId, property.id))),
+  )).returning({ id: property.id });
+  const deleted = new Set(gone.map((g) => g.id));
+  await Promise.all(picked.filter((p) => deleted.has(p.id)).flatMap((p) => p.photos).map((ph) => removeFile(ph.url)));
+  revalidateBuilding(buildingId);
+  return { deleted: deleted.size, kept: picked.filter((p) => !deleted.has(p.id)).map((p) => p.unitLabel ?? "") };
+}
+
+function revalidateBuilding(id: string) {
+  revalidatePath(`/dashboard/buildings/${id}`);
+  revalidatePath(`/buildings/${id}`);
+  revalidatePath("/dashboard");
+}
+
+export async function setUnitsStatus(buildingId: string, unitIds: string[], status: "draft" | "active" | "rented" | "archived") {
   const { user } = await requireOwner();
   await ownedBuilding(buildingId, user.id);
   if (!unitIds.length) return;
@@ -197,7 +321,7 @@ export async function setUnitsStatus(buildingId: string, unitIds: string[], stat
       : status === "active" ? sql`case when ${property.bedsTaken} >= ${property.bedsTotal} then 0 else ${property.bedsTaken} end`
       : sql`${property.bedsTaken}`,
   }).where(and(where, isNotNull(property.bedsTotal)));
-  revalidatePath(`/dashboard/buildings/${buildingId}`);
+  revalidateBuilding(buildingId);
 }
 
 export async function setUnitsRent(buildingId: string, unitIds: string[], rent: number) {
@@ -206,7 +330,7 @@ export async function setUnitsRent(buildingId: string, unitIds: string[], rent: 
   if (!unitIds.length || !(rent > 0) || rent > 10_000_000) return;
   await db.update(property).set({ monthlyRentPhp: rent })
     .where(and(eq(property.buildingId, buildingId), inArray(property.id, unitIds)));
-  revalidatePath(`/dashboard/buildings/${buildingId}`);
+  revalidateBuilding(buildingId);
 }
 
 export async function deleteBuilding(id: string) {

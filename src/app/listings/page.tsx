@@ -35,7 +35,7 @@ export default async function ListingsPage({ searchParams }: { searchParams: Pro
   // "For women" / "For men": places that accept them (their own policy, or mixed / not specified).
   if (sp.for === "male" || sp.for === "female") {
     const g = sp.for;
-    where.push(sql`coalesce(${property.genderPolicy}, (select ${building.genderPolicy} from ${building} where ${building.id} = ${property.buildingId}), 'any') in ('any', ${g})`);
+    where.push(sql`(${property.type} = 'commercial' or coalesce(${property.genderPolicy}, (select ${building.genderPolicy} from ${building} where ${building.id} = ${property.buildingId}), 'any') in ('any', ${g}))`);
   }
   const filter = and(...where);
   const sort = SORTS[sp.sort as keyof typeof SORTS] ?? SORTS.newest;

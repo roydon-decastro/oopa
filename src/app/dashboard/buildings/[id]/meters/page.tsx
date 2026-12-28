@@ -25,7 +25,7 @@ export default async function BuildingMeters({ params, searchParams }: {
     with: { units: { orderBy: [asc(property.floor), asc(property.unitLabel)] } },
   });
   if (!b) notFound();
-  const units = b.units.map((u) => ({ ...u, building: b }));
+  const units = b.units.filter((u) => u.status !== "archived").map((u) => ({ ...u, building: b }));
   const rows = await meterRows(units, utility, date);
   const notMetered = units.filter((u) => effectiveTerms(u, b, utility).billing !== "submeter");
 

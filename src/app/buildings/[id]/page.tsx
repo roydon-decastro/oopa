@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, ne } from "drizzle-orm";
 import type { Metadata } from "next";
 import { db } from "@/db";
 import { building, buildingPhoto, property, propertyPhoto } from "@/db/schema";
@@ -8,6 +8,7 @@ import { publicListing } from "@/lib/visibility";
 import { GENDER_LABEL, bedsLeft } from "@/lib/dorm";
 import { getSession } from "@/lib/session";
 import { formatPHP } from "@/lib/format";
+import { isCommercial } from "@/lib/units";
 import { describeTerms, effectiveTerms } from "@/lib/utilities";
 
 const isUuid = (s: string) => /^[0-9a-f-]{36}$/.test(s);
@@ -44,10 +45,13 @@ export default async function BuildingPage({ params }: { params: Promise<{ id: s
   const [b, session] = await Promise.all([load(id), getSession()]);
   if (!b || b.owner.suspendedAt) notFound();
   const isOwner = session?.user.id === b.ownerId;
-  const total = await db.$count(property, and(eq(property.buildingId, b.id)));
-  if (!isOwner && b.units.length === 0 && total === 0) notFound();
   const dorm = b.isDormitory;
-  const word = dorm ? "room" : "unit";
+  const total = await db.$count(property, and(eq(property.buildingId, b.id), ne(property.status, "archived")));
+  const totalRooms = dorm ? await db.$count(property, and(eq(property.buildingId, b.id), ne(property.status, "archived"), ne(property.type, "commercial"))) : 0;
+  if (!isOwner && b.units.length === 0 && total === 0) notFound();
+  const shops = b.units.filter(isCommercial).length;
+  const homes = b.units.length - shops;
+  const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
   const freeBeds = b.units.reduce((n, u) => n + (bedsLeft(u) ?? 0), 0);
 
   return (
@@ -65,14 +69,15 @@ export default async function BuildingPage({ params }: { params: Promise<{ id: s
 
       <h1 className="mt-6 text-3xl font-bold">{b.name}</h1>
       <p className="mt-1 text-slate-600">{[b.street, b.barangay, b.city, b.province].filter(Boolean).join(", ")}</p>
-      <p className="mt-1 text-sm text-slate-500">{b.floors} floor{b.floors > 1 ? "s" : ""} · {total} {word}s · managed by {b.owner.name}</p>
+      <p className="mt-1 text-sm text-slate-500">{b.floors} floor{b.floors > 1 ? "s" : ""} · {plural(total, dorm && total === totalRooms ? "room" : "unit")} · managed by {b.owner.name}</p>
 
       <div className="mt-8 grid gap-10 lg:grid-cols-3">
         <section className="lg:col-span-2">
           <h2 className="text-xl font-semibold">
             {dorm
-              ? (freeBeds ? `${freeBeds} bed${freeBeds > 1 ? "s" : ""} available in ${b.units.length} room${b.units.length > 1 ? "s" : ""}` : "No beds available right now")
-              : (b.units.length ? `${b.units.length} unit${b.units.length > 1 ? "s" : ""} available` : "No units available right now")}
+              ? (freeBeds ? `${plural(freeBeds, "bed")} available in ${plural(homes, "room")}${shops ? `, plus ${plural(shops, "commercial unit")}` : ""}`
+                : shops ? `${plural(shops, "commercial unit")} available` : "No beds available right now")
+              : (b.units.length ? `${plural(b.units.length, "unit")} available${shops && homes ? ` (${shops} commercial)` : ""}` : "No units available right now")}
           </h2>
           {b.units.length > 0 && (
             <div className="mt-4 overflow-hidden rounded-xl border border-slate-200">
@@ -85,7 +90,7 @@ export default async function BuildingPage({ params }: { params: Promise<{ id: s
                     <tr key={u.id}>
                       <td className="p-3 font-semibold">{u.unitLabel}</td>
                       <td className="p-3">{u.floor}</td>
-                      <td className="p-3">{u.bedsTotal != null ? `${bedsLeft(u)} of ${u.bedsTotal} free` : `${u.bedrooms === 0 ? "Studio" : `${u.bedrooms} BR`} · ${u.bathrooms} bath`}</td>
+                      <td className="p-3">{u.bedsTotal != null ? `${bedsLeft(u)} of ${u.bedsTotal} free` : isCommercial(u) ? `Commercial · ${u.bathrooms} bath` : `${u.bedrooms === 0 ? "Studio" : `${u.bedrooms} BR`} · ${u.bathrooms} bath`}</td>
                       <td className="hidden p-3 sm:table-cell">{u.floorAreaSqm ? `${u.floorAreaSqm} sqm` : "—"}</td>
                       <td className="p-3 font-medium text-emerald-800">{formatPHP(u.monthlyRentPhp)}{u.bedsTotal != null && <span className="font-normal text-slate-500">/bed</span>}</td>
                       <td className="p-3 text-right"><Link href={`/listings/${u.id}`} className="btn px-3 py-1.5 text-sm">View & apply</Link></td>

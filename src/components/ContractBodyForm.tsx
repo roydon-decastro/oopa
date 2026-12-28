@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { saveContract, type ContractState } from "@/app/applications/contract-actions";
 import { CIVIL_STATUS, endDate, fillContract, missingBlanks, type ContractFieldsData } from "@/lib/contract";
+import { saysResidentialOnly } from "@/lib/contract-template";
 import ContractText from "./ContractText";
 
 type Key = keyof ContractFieldsData;
@@ -11,8 +12,8 @@ type Key = keyof ContractFieldsData;
  * Prepare a contract: a details form whose values fill the [BLANKS] in the contract, with a live preview.
  * The wording itself (from the owner's template) can be edited too, but most owners only need the form.
  */
-export default function ContractBodyForm({ applicationId, initialBody, template, initialFields, sent }: {
-  applicationId: string; initialBody: string; template: string; initialFields: ContractFieldsData; sent: boolean;
+export default function ContractBodyForm({ applicationId, initialBody, template, initialFields, sent, commercial = false }: {
+  applicationId: string; initialBody: string; template: string; initialFields: ContractFieldsData; sent: boolean; commercial?: boolean;
 }) {
   const [state, action, pending] = useActionState<ContractState, FormData>(saveContract.bind(null, applicationId), undefined);
   const [body, setBody] = useState(initialBody);
@@ -106,6 +107,11 @@ export default function ContractBodyForm({ applicationId, initialBody, template,
         </div>
       )}
 
+      {commercial && saysResidentialOnly(body) && (
+        <p className="rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          This is a commercial unit, but the contract says it&apos;s for residential use only. Change that clause under Edit wording before you send it.
+        </p>
+      )}
       {missing.length > 0 && (
         <p className="rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-900">
           Not filled in yet: {missing.join(", ")}. These print as blank lines to write on by hand.

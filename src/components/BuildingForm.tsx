@@ -23,6 +23,16 @@ export default function BuildingForm({ action, initial }: Props) {
   const creating = !b;
   const [dorm, setDorm] = useState(b?.isDormitory ?? false);
   const word = dorm ? "room" : "unit";
+  // Floors that differ from the usual count, or have commercial units.
+  const [custom, setCustom] = useState(false);
+  const [plan, setPlan] = useState<Record<number, { units: number; commercial: number }>>({});
+  const floorPlans = Array.from({ length: Math.min(60, Math.max(0, Math.floor(floors) || 0)) }, (_, i) => ({
+    floor: i + 1, ...(custom && plan[i + 1] ? plan[i + 1] : { units: perFloor, commercial: 0 }),
+  }));
+  const homes = floorPlans.reduce((n, f) => n + f.units, 0);
+  const shops = floorPlans.reduce((n, f) => n + f.commercial, 0);
+  const setFloor = (floor: number, patch: Partial<{ units: number; commercial: number }>) =>
+    setPlan((p) => ({ ...p, [floor]: { ...(p[floor] ?? { units: perFloor, commercial: 0 }), ...patch } }));
 
   return (
     <form action={formAction} className="space-y-8">
@@ -98,15 +108,59 @@ export default function BuildingForm({ action, initial }: Props) {
             <Field label="Number of floors">
               <input className="input" name="floors" type="number" min={1} max={60} value={floors} onChange={(e) => setFloors(+e.target.value)} required />
             </Field>
-            <Field label={dorm ? "Rooms per floor" : "Units per floor"}>
-              <input className="input" name="unitsPerFloor" type="number" min={1} max={40} value={perFloor} onChange={(e) => setPerFloor(+e.target.value)} required />
+            <Field label={`${dorm ? "Rooms" : "Units"} per floor${custom ? " (usual)" : ""}`}>
+              <input className="input" name="unitsPerFloor" type="number" min={custom ? 0 : 1} max={40} value={perFloor} onChange={(e) => setPerFloor(+e.target.value)} required />
             </Field>
             <div className="rounded-md bg-slate-50 p-3 text-sm text-slate-600 sm:col-span-2">
-              This creates <strong>{Math.max(0, floors * perFloor) || 0} {word}s</strong>
-              {floors > 0 && perFloor > 0 && <> numbered {`${1}01`}–{`1${String(perFloor).padStart(2, "0")}`} on floor 1, up to {`${floors}01`}–{`${floors}${String(perFloor).padStart(2, "0")}`} on floor {floors}</>}.
-              You can rename, edit or add {word}s afterwards.
+              This creates <strong>{homes} {word}{homes === 1 ? "" : "s"}{shops > 0 && ` and ${shops} commercial unit${shops === 1 ? "" : "s"}`}</strong>
+              {!custom && floors > 0 && perFloor > 0 && <> numbered {`${1}01`}–{`1${String(perFloor).padStart(2, "0")}`} on floor 1, up to {`${floors}01`}–{`${floors}${String(perFloor).padStart(2, "0")}`} on floor {floors}</>}.
+              You can rename, edit, add or delete {word}s afterwards.
             </div>
+            <label className="flex items-start gap-2 rounded-md border border-slate-200 p-3 text-sm sm:col-span-2">
+              <input type="checkbox" checked={custom} onChange={(e) => setCustom(e.target.checked)} className="mt-0.5 size-4 accent-emerald-700" />
+              <span>
+                <strong>Some floors are different.</strong> Set the number of {word}s floor by floor, and add commercial units
+                such as shops or offices.
+              </span>
+            </label>
+            {custom && <input type="hidden" name="customFloors" value="on" />}
+            {custom && (
+              <table className="w-full max-w-md text-left text-sm sm:col-span-2">
+                <thead className="text-slate-600">
+                  <tr><th className="py-1 pr-3 font-medium">Floor</th><th className="py-1 pr-3 font-medium">{dorm ? "Rooms" : "Residential units"}</th><th className="py-1 font-medium">Commercial units</th></tr>
+                </thead>
+                <tbody>
+                  {floorPlans.map((f) => (
+                    <tr key={f.floor}>
+                      <td className="py-1 pr-3 font-semibold">{f.floor}</td>
+                      <td className="py-1 pr-3">
+                        <input className="input" name="floorUnits" type="number" min={0} max={40} required aria-label={`${dorm ? "Rooms" : "Residential units"} on floor ${f.floor}`}
+                          value={f.units} onChange={(e) => setFloor(f.floor, { units: +e.target.value })} />
+                      </td>
+                      <td className="py-1">
+                        <input className="input" name="floorCommercial" type="number" min={0} max={40} required aria-label={`Commercial units on floor ${f.floor}`}
+                          value={f.commercial} onChange={(e) => setFloor(f.floor, { commercial: +e.target.value })} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
           </Section>
+
+          {shops > 0 && (
+            <Section title="Commercial units (edit each one later)">
+              <Field label="Monthly rent per commercial unit (₱)">
+                <input className="input" name="commercialRentPhp" type="number" min={1} required placeholder="30000" />
+              </Field>
+              <Field label="Floor area (sqm, optional)">
+                <input className="input" name="commercialAreaSqm" type="number" min={0} step="0.01" />
+              </Field>
+              <p className="-mt-1 text-xs text-slate-500 sm:col-span-2">
+                Advance, deposit and minimum lease start the same as the typical {word} below.
+              </p>
+            </Section>
+          )}
 
           <Section title={`Typical ${word} (applied to every ${word}; edit individual ${word}s later)`}>
             {dorm ? (

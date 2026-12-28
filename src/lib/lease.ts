@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { formatPHP } from "./format";
+import { shortDate, todayPH } from "./stay";
 
 // Lease application form, modelled on the owner's paper "Lease Application Form".
 
@@ -86,19 +87,64 @@ export function paymentCovenants(terms: LeaseTerms): string[] {
   return lines;
 }
 
+/** The filled-in rows of a repeated group, each with its row number on the form. */
+function filledRows<K extends string>(formData: FormData, prefix: string, keys: K[], n: number) {
+  return Array.from({ length: n }, (_, i) => ({
+    i, row: Object.fromEntries(keys.map((k) => [k, String(formData.get(`${prefix}${i}_${k}`) ?? "")])) as Record<K, string>,
+  })).filter(({ row }) => Object.values<string>(row).some((v) => v.trim()));
+}
+const idRows = (formData: FormData) => filledRows(formData, "id", ["type", "number"], 2);
+const tenantRows = (formData: FormData) => filledRows(formData, "tenant", ["name", "age", "work"], 20);
+
 /** Turns the posted form into the shape LeaseForm validates. */
-export function leaseFormFrom(formData: FormData) {
-  const rows = <K extends string>(prefix: string, keys: K[], n: number) =>
-    Array.from({ length: n }, (_, i) => Object.fromEntries(keys.map((k) => [k, String(formData.get(`${prefix}${i}_${k}`) ?? "")])) as Record<K, string>)
-      .filter((r) => Object.values<string>(r).some((v) => v.trim()));
+function leaseFormFrom(formData: FormData) {
   const s = (k: string) => String(formData.get(k) ?? "");
   return {
     fullName: s("fullName"), nickname: s("nickname"), contactNumbers: s("contactNumbers"), religion: s("religion"),
-    address: s("address"), ids: rows("id", ["type", "number"], 2), spouseName: s("spouseName"),
+    address: s("address"), ids: idRows(formData).map((r) => r.row), spouseName: s("spouseName"),
     employerName: s("employerName"), employerAddress: s("employerAddress"), employerContact: s("employerContact"),
     emergencyName: s("emergencyName"), emergencyContact: s("emergencyContact"), leaseStart: s("leaseStart"),
-    otherTenants: rows("tenant", ["name", "age", "work"], 20),
+    otherTenants: tenantRows(formData).map((r) => r.row),
   };
+}
+
+/** What's wrong with each answer, by the name of its input. */
+export type LeaseErrors = Record<string, string>;
+
+/** Checks the whole form, so the renter sees every problem at once instead of one per try. */
+export function checkLease(formData: FormData, { opensOn, maxOccupants }: { opensOn: string | null; maxOccupants: number | null }):
+  { data: LeaseFormData; signedName: string } | { errors: LeaseErrors } {
+  const errors: LeaseErrors = {};
+  const add = (name: string, message: string) => { errors[name] ??= message; };
+  const tenants = tenantRows(formData);
+  const raw = leaseFormFrom(formData);
+  const parsed = LeaseForm.safeParse(raw);
+
+  if (!parsed.success) {
+    const ids = idRows(formData);
+    for (const issue of parsed.error.issues) {
+      const [key, index, field] = issue.path;
+      const message = issue.code === "too_big" ? `Shorten this to ${issue.maximum} characters or fewer.` : issue.message;
+      if (key === "ids" && index === undefined) {
+        add("id0_type", message);
+        add("id0_number", message);
+      } else if (key === "ids") add(`id${ids[Number(index)].i}_${String(field)}`, message);
+      else if (key === "otherTenants" && index !== undefined) add(`tenant${tenants[Number(index)].i}_${String(field)}`, message);
+      else add(String(key), message);
+    }
+  }
+  if (opensOn && raw.leaseStart < opensOn) add("leaseStart", `This place is available from ${shortDate(opensOn)}. Choose that date or later to start your lease.`);
+  if (raw.leaseStart < todayPH()) add("leaseStart", "The start of your lease can't be in the past.");
+  if (maxOccupants && tenants.length && 1 + tenants.length > maxOccupants) {
+    add(`tenant${tenants[tenants.length - 1].i}_name`, `This place allows up to ${maxOccupants} tenants in total, including kids.`);
+  }
+  if (formData.get("agree") !== "on") add("agree", "Tick the box to confirm your answers and agree to the covenants.");
+  const signedName = String(formData.get("signedName") ?? "").trim();
+  if (!signedName) add("signedName", "Type your full name to sign.");
+  else if (raw.fullName.trim() && signedName.toLowerCase() !== raw.fullName.trim().toLowerCase()) {
+    add("signedName", "To sign, type your full name exactly as you wrote it for the primary tenant.");
+  }
+  return parsed.success && !Object.keys(errors).length ? { data: parsed.data, signedName } : { errors };
 }
 
 /** Owner's lease terms from the listing or building form. Blank means "not set" (units then use the building's). */

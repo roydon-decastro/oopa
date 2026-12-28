@@ -47,7 +47,7 @@ const day = (n) => new Date(Date.now() + 8 * 36e5 + n * 864e5).toISOString().sli
   await shot(h, 'bnb-form');
   await h.click('button:has-text("Publish listing")'); await h.waitForURL('**/dashboard?saved=published');
   const row = h.locator('li', { hasText: title });
-  assert((await row.innerText()).includes('₱2,500/night') && await row.locator('button:has-text("Mark rented"), button:has-text("Application link")').count() === 0, 'dashboard row');
+  assert((await row.innerText()).includes('₱2,500/night') && await row.locator('button:has-text("Mark occupied"), button:has-text("Application link")').count() === 0, 'dashboard row');
   const id = (await row.locator(`a:has-text("${title}")`).getAttribute('href')).split('/').pop();
   log('B&B listed');
 

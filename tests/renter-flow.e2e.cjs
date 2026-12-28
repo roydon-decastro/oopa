@@ -109,6 +109,18 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); };
   if (shots) { await r.waitForFunction(() => [...document.images].every(i => i.complete)); await r.screenshot({ path: shots + '/my-applications.png' }); }
   log('renter sees approved');
 
+  // Logging in takes renters to the listings and owners to their dashboard
+  for (const [who, home] of [['renter', '/listings'], ['owner', '/dashboard']]) {
+    const p = await (await b.newContext(ctxOpts)).newPage();
+    await p.goto(base + '/login');
+    await p.fill('#email', `${who}${stamp}@example.com`); await p.fill('#password', 'password123');
+    await p.click('main form button:has-text("Log in")');
+    await p.waitForURL((u) => u.pathname !== '/login');
+    await p.waitForLoadState('networkidle');
+    assert(new URL(p.url()).pathname === home, `${who} lands on ${home} after login, got ${p.url()}`);
+  }
+  log('login landing pages ok');
+
   // Renter can't see the owner applications page, owner dashboard shows count
   await r.goto(base + '/dashboard/applications');
   assert(r.url().includes('/owners'), 'renter blocked from owner applications');

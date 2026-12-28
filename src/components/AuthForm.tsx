@@ -51,7 +51,9 @@ export default function AuthForm({
         : msg || "Something went wrong. Please try again.");
       return;
     }
-    const target = next || (mode === "signup" ? (role === "owner" ? "/dashboard" : "/listings") : "/dashboard");
+    // The dashboard is only for owners, so renters go to the listings.
+    const accountRole = mode === "signup" ? role : (res.data?.user as { role?: string } | undefined)?.role;
+    const target = next || (accountRole === "owner" ? "/dashboard" : "/listings");
     router.push(target);
     router.refresh();
   }

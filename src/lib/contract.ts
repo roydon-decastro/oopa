@@ -103,8 +103,10 @@ export function blankValues(f: ContractFieldsData): Record<string, string> {
 
 /** Fills the [BLANKS] in contract text. Blanks without details print as a line to write on by hand. */
 export function fillContract(text: string, f: ContractFieldsData | null): string {
-  if (!f) return text;
-  const values = blankValues(f);
+  return f ? fillBlanks(text, blankValues(f)) : text;
+}
+
+export function fillBlanks(text: string, values: Record<string, string>): string {
   return text.replace(/\[[A-Z ]+\]/g, (m) => (m in values ? values[m] || "____________________" : m));
 }
 

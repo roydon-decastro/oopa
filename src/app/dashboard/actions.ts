@@ -15,6 +15,8 @@ import { auth } from "@/lib/auth";
 import { parseBeds, parseRules, statusForBeds } from "@/lib/dorm";
 import { parseLeaseTerms } from "@/lib/lease";
 import { MAX_FLOORS, unitTitle } from "@/lib/units";
+import { openStays } from "@/lib/booking";
+import { parseStay } from "@/lib/stay";
 
 export type FormState = { error?: string } | undefined;
 
@@ -23,16 +25,12 @@ const optionalNum = z.preprocess((v) => (v === "" || v == null ? undefined : v),
 const PropertyInput = z.object({
   title: z.string().trim().min(5, "Title should be at least 5 characters.").max(120),
   description: z.string().trim().max(5000).default(""),
-  type: z.enum(["condo", "apartment", "house", "townhouse", "room", "bedspace", "commercial"]),
-  monthlyRentPhp: z.coerce.number({ message: "Enter the monthly rent." }).positive("Monthly rent must be more than ₱0."),
-  depositMonths: z.coerce.number().int().min(0).max(12),
-  advanceMonths: z.coerce.number().int().min(0).max(12),
+  type: z.enum(["condo", "apartment", "house", "townhouse", "room", "bedspace", "commercial", "bnb"]),
   bedrooms: z.coerce.number().int().min(0).max(50),
   bathrooms: z.coerce.number().int().min(0).max(50),
   floorAreaSqm: optionalNum,
   furnishing: z.preprocess((v) => v || undefined, z.enum(["unfurnished", "semi", "fully"]).optional()),
   petsAllowed: z.preprocess((v) => v === "on", z.boolean()),
-  minLeaseMonths: z.coerce.number().int().min(1).max(120),
   availableFrom: z.preprocess((v) => v || undefined, z.string().date().optional()),
   street: z.string().trim().max(200).optional(),
   barangay: z.string().trim().max(120).optional(),
@@ -41,11 +39,35 @@ const PropertyInput = z.object({
   amenities: z.array(z.string().max(60)).max(30),
 });
 
+const MonthlyInput = z.object({
+  monthlyRentPhp: z.coerce.number({ message: "Enter the monthly rent." }).positive("Monthly rent must be more than ₱0."),
+  depositMonths: z.coerce.number().int().min(0).max(12),
+  advanceMonths: z.coerce.number().int().min(0).max(12),
+  minLeaseMonths: z.coerce.number().int().min(1).max(120),
+});
+
+/**
+ * The listing form's values. Bed and breakfast units have a nightly price and stay settings; everything else has a
+ * monthly rent, lease terms, utilities and house rules. Only the fields for the chosen type are returned, so switching
+ * a unit to bed and breakfast and back keeps its lease settings.
+ */
 function parse(formData: FormData) {
-  return PropertyInput.safeParse({
-    ...Object.fromEntries(formData),
-    amenities: formData.getAll("amenities").map(String),
-  });
+  const base = PropertyInput.safeParse({ ...Object.fromEntries(formData), amenities: formData.getAll("amenities").map(String) });
+  if (!base.success) return { error: base.error.issues[0].message };
+  if (base.data.type === "bnb") {
+    const stay = parseStay(formData);
+    if ("error" in stay) return stay;
+    return { data: { ...base.data, ...stay, bedsTotal: null, bedsTaken: 0 } };
+  }
+  const monthly = MonthlyInput.safeParse(Object.fromEntries(formData));
+  if (!monthly.success) return { error: monthly.error.issues[0].message };
+  const util = parseUtilities(formData, true);
+  if ("error" in util) return { error: util.error };
+  const beds = parseBeds(formData, base.data.type);
+  if ("error" in beds) return { error: beds.error };
+  const lease = parseLeaseTerms(formData);
+  if ("error" in lease) return { error: lease.error };
+  return { data: { ...base.data, ...monthly.data, ...util.data, ...beds, ...parseRules(formData), ...lease } };
 }
 
 async function savePhotos(propertyId: string, ownerId: string, files: File[]) {
@@ -73,23 +95,16 @@ async function ownedProperty(id: string, ownerId: string) {
 export async function createProperty(_prev: FormState, formData: FormData): Promise<FormState> {
   const { user: me } = await requireOwner();
   const parsed = parse(formData);
-  if (!parsed.success) return { error: parsed.error.issues[0].message };
-  const util = parseUtilities(formData, true);
-  if ("error" in util) return { error: util.error };
+  if ("error" in parsed) return { error: parsed.error };
+  const values = parsed.data;
   const files = photosFrom(formData);
   const photoErr = checkPhotos(files);
   if (photoErr) return { error: photoErr };
 
-  const beds = parseBeds(formData, parsed.data.type);
-  if ("error" in beds) return { error: beds.error };
-  const rules = parseRules(formData);
-  const lease = parseLeaseTerms(formData);
-  if ("error" in lease) return { error: lease.error };
-
   const publish = formData.get("intent") === "publish";
   const [row] = await db
     .insert(property)
-    .values({ ...parsed.data, ...util.data, ...beds, ...rules, ...lease, ownerId: me.id, status: statusForBeds(publish ? "active" : "draft", beds) })
+    .values({ monthlyRentPhp: 0, ...values, ownerId: me.id, status: statusForBeds(publish ? "active" : "draft", values) })
     .returning({ id: property.id });
   await savePhotos(row.id, me.id, files);
   revalidatePath("/dashboard");
@@ -123,22 +138,21 @@ export async function updateProperty(id: string, _prev: FormState, formData: For
   }
 
   const parsed = parse(formData);
-  if (!parsed.success) return { error: parsed.error.issues[0].message };
-  const util = parseUtilities(formData, true);
-  if ("error" in util) return { error: util.error };
+  if ("error" in parsed) return { error: parsed.error };
+  const values = parsed.data;
+  if (values.type === "bnb" && existing.type !== "bnb" && (existing.status === "rented" || existing.bedsTaken > 0)) {
+    return { error: "Someone is living here. Mark it vacant before you use it as a bed and breakfast." };
+  }
+  if (values.type !== "bnb" && existing.type === "bnb") {
+    if (await openStays({ propertyId: id })) return { error: "This unit still has confirmed bed and breakfast bookings. Cancel them, or change the type after they end." };
+  }
   const files = photosFrom(formData);
   const photoErr = checkPhotos(files, existing.photos.length);
   if (photoErr) return { error: photoErr };
 
-  const beds = parseBeds(formData, parsed.data.type);
-  if ("error" in beds) return { error: beds.error };
-  const rules = parseRules(formData);
-  const lease = parseLeaseTerms(formData);
-  if ("error" in lease) return { error: lease.error };
-
   const intent = formData.get("intent");
-  const status = statusForBeds(intent === "publish" ? "active" : intent === "draft" ? "draft" : existing.status, beds);
-  await db.update(property).set({ ...parsed.data, ...util.data, ...unitFields, ...beds, ...rules, ...lease, status }).where(eq(property.id, id));
+  const status = statusForBeds(intent === "publish" ? "active" : intent === "draft" ? "draft" : existing.status, values);
+  await db.update(property).set({ ...values, ...unitFields, status }).where(eq(property.id, id));
   if (existing.buildingId && unitFields && unitFields.floor > topFloor) {
     await db.update(building).set({ floors: unitFields.floor }).where(eq(building.id, existing.buildingId));
   }
@@ -155,6 +169,8 @@ export async function updateProperty(id: string, _prev: FormState, formData: For
 export async function setStatus(id: string, status: "draft" | "active" | "rented" | "archived") {
   const { user: me } = await requireOwner();
   const row = await ownedProperty(id, me.id);
+  // A bed and breakfast is never "rented": its calendar shows which nights are taken.
+  if (row.type === "bnb" && status === "rented") return;
   if (row.bedsTotal != null) {
     // Per-bed rooms: "Mark rented" fills every bed; relisting a full room frees them all.
     const bedsTaken = status === "rented" ? row.bedsTotal
@@ -180,9 +196,10 @@ export async function adjustBeds(id: string, delta: 1 | -1) {
   if (row.buildingId) revalidatePath(`/dashboard/buildings/${row.buildingId}`);
 }
 
-export async function deleteProperty(id: string) {
+export async function deleteProperty(id: string): Promise<FormState> {
   const { user: me } = await requireOwner();
   const row = await ownedProperty(id, me.id);
+  if (await openStays({ propertyId: id })) return { error: "Guests have confirmed bookings here. Cancel those bookings first." };
   await db.delete(property).where(eq(property.id, id));
   await Promise.all(row.photos.map((p) => removeFile(p.url)));
   revalidatePath("/dashboard");

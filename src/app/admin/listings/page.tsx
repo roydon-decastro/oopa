@@ -2,7 +2,7 @@ import Link from "next/link";
 import { and, count, desc, eq, ilike, isNotNull, or, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { property, user } from "@/db/schema";
-import { formatPHP } from "@/lib/format";
+import { priceLabel } from "@/lib/format";
 import { STATUS_LABEL } from "@/lib/ph";
 import { publicListing } from "@/lib/visibility";
 import { PAGE_SIZE, Pager, dateFmt, pageNum, qs } from "../ui";
@@ -29,7 +29,7 @@ export default async function AdminListings({ searchParams }: { searchParams: Pr
   const [rows, [{ total }]] = await Promise.all([
     db.select({
       id: property.id, title: property.title, city: property.city, province: property.province,
-      rent: property.monthlyRentPhp, status: property.status, createdAt: property.createdAt,
+      type: property.type, monthlyRentPhp: property.monthlyRentPhp, nightlyRatePhp: property.nightlyRatePhp, bedsTotal: property.bedsTotal, status: property.status, createdAt: property.createdAt,
       removedAt: property.removedAt, removedReason: property.removedReason,
       ownerId: user.id, ownerName: user.name, ownerEmail: user.email,
     }).from(property).innerJoin(user, eq(user.id, property.ownerId))
@@ -67,7 +67,7 @@ export default async function AdminListings({ searchParams }: { searchParams: Pr
                 {r.removedAt && <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800">Taken down {dateFmt(r.removedAt)}</span>}
               </div>
               <Link href={`/listings/${r.id}`} className="mt-1 block truncate font-semibold hover:text-emerald-700">{r.title}</Link>
-              <p className="text-slate-600">{formatPHP(r.rent)}/mo · {r.city}, {r.province}</p>
+              <p className="text-slate-600">{priceLabel(r)} · {r.city}, {r.province}</p>
               <p className="text-xs text-slate-500">
                 By <Link className="underline hover:text-emerald-700" href={`/admin/users${qs({ q: r.ownerEmail })}`}>{r.ownerName}</Link> ({r.ownerEmail}) · Added {dateFmt(r.createdAt)}
               </p>

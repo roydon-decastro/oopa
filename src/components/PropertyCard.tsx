@@ -10,6 +10,7 @@ export type CardProperty = {
   title: string;
   type: string;
   monthlyRentPhp: number;
+  nightlyRatePhp?: number | null;
   bedrooms: number;
   bathrooms: number;
   floorAreaSqm: number | null;
@@ -28,7 +29,7 @@ export default function PropertyCard({ p }: { p: CardProperty }) {
   const cover = p.photos[0] ?? p.building?.photos[0];
   const perBed = p.bedsTotal != null;
   const free = perBed ? Math.max(0, p.bedsTotal! - (p.bedsTaken ?? 0)) : 0;
-  const gender = p.type === "commercial" ? null : p.genderPolicy ?? p.building?.genderPolicy;
+  const gender = p.type === "commercial" || p.type === "bnb" ? null : p.genderPolicy ?? p.building?.genderPolicy;
   return (
     <Link href={`/listings/${p.id}`} className="group block overflow-hidden rounded-xl border border-slate-200 hover:shadow-md">
       <div className="aspect-[4/3] bg-slate-100">
@@ -41,7 +42,7 @@ export default function PropertyCard({ p }: { p: CardProperty }) {
       </div>
       <div className="p-4">
         <p className="text-lg font-semibold text-emerald-800">
-          {formatPHP(p.monthlyRentPhp)}<span className="text-sm font-normal text-slate-500">{perBed ? "/bed" : ""}/month</span>
+          {formatPHP(p.type === "bnb" ? p.nightlyRatePhp ?? 0 : p.monthlyRentPhp)}<span className="text-sm font-normal text-slate-500">{p.type === "bnb" ? "/night" : `${perBed ? "/bed" : ""}/month`}</span>
         </p>
         <h3 className="mt-1 line-clamp-1 font-medium">{p.title}</h3>
         <p className="mt-1 line-clamp-1 text-sm text-slate-600">{[p.barangay, p.city, p.province].filter(Boolean).join(", ")}</p>

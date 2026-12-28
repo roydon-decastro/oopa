@@ -5,13 +5,15 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/db";
-import { application, building, buildingPhoto, meterReading, property, propertyPhoto, type Building } from "@/db/schema";
+import { application, booking, building, buildingPhoto, meterReading, property, propertyPhoto, type Building } from "@/db/schema";
 import { requireOwner } from "@/lib/session";
 import { checkPhotos, photosFrom } from "@/lib/photos";
 import { deletePhoto as removeFile, uploadPhoto } from "@/lib/storage";
 import { parseUtilities } from "@/lib/utility-input";
 import { parseRules } from "@/lib/dorm";
 import { parseLeaseTerms } from "@/lib/lease";
+import { openStays } from "@/lib/booking";
+import { DEFAULT_STAY, NightlyRate } from "@/lib/stay";
 import { MAX_FLOORS, MAX_UNITS, isCommercial, unitTitle, unitsOnFloor, type FloorPlan } from "@/lib/units";
 
 export type BuildingFormState = { error?: string } | undefined;
@@ -189,7 +191,7 @@ const money = z.preprocess((v) => (v === "" || v == null ? undefined : v),
 
 /** A new draft unit, copying rent and size from the most similar unit of the same kind (same position on the nearest lower floor). */
 function newUnit(b: Building, siblings: Sibling[], u: { label: string; floor: number; commercial: boolean }, rent?: number) {
-  const alike = siblings.filter((s) => isCommercial(s) === u.commercial).sort((x, y) => (y.floor ?? 0) - (x.floor ?? 0));
+  const alike = siblings.filter((s) => s.type !== "bnb" && isCommercial(s) === u.commercial).sort((x, y) => (y.floor ?? 0) - (x.floor ?? 0));
   const template = alike.find((s) => s.unitLabel?.slice(-2) === u.label.slice(-2)) ?? alike[0];
   const monthlyRentPhp = rent ?? template?.monthlyRentPhp;
   if (!monthlyRentPhp) return { error: `Enter the monthly rent for the ${u.commercial ? "commercial units" : b.isDormitory ? "rooms" : "units"}.` };
@@ -278,8 +280,8 @@ export async function removeTopFloor(buildingId: string) {
 }
 
 /**
- * Deletes units that don't exist in the real building. Units with history (occupied, any application, contract or
- * meter reading) are kept, because deleting them would erase those records; the owner can mark them "not for rent".
+ * Deletes units that don't exist in the real building. Units with history (occupied, any application, contract,
+ * booking or meter reading) are kept, because deleting them would erase those records; the owner can mark them "not for rent".
  */
 export async function deleteUnits(buildingId: string, unitIds: string[]): Promise<{ deleted: number; kept: string[] }> {
   const { user } = await requireOwner();
@@ -294,6 +296,7 @@ export async function deleteUnits(buildingId: string, unitIds: string[]): Promis
     eq(property.buildingId, buildingId), inArray(property.id, unitIds),
     ne(property.status, "rented"), eq(property.bedsTaken, 0),
     notExists(db.select({ id: application.id }).from(application).where(eq(application.propertyId, property.id))),
+    notExists(db.select({ id: booking.id }).from(booking).where(eq(booking.propertyId, property.id))),
     notExists(db.select({ id: meterReading.id }).from(meterReading).where(eq(meterReading.propertyId, property.id))),
   )).returning({ id: property.id });
   const deleted = new Set(gone.map((g) => g.id));
@@ -313,7 +316,8 @@ export async function setUnitsStatus(buildingId: string, unitIds: string[], stat
   await ownedBuilding(buildingId, user.id);
   if (!unitIds.length) return;
   const where = and(eq(property.buildingId, buildingId), inArray(property.id, unitIds));
-  await db.update(property).set({ status }).where(and(where, isNull(property.bedsTotal)));
+  // A bed and breakfast is never "occupied": its bookings show which nights are taken.
+  await db.update(property).set({ status }).where(and(where, isNull(property.bedsTotal), status === "rented" ? ne(property.type, "bnb") : undefined));
   // Per-bed rooms: "Mark full" fills every bed; listing a full room as vacant frees its beds.
   await db.update(property).set({
     status,
@@ -329,13 +333,39 @@ export async function setUnitsRent(buildingId: string, unitIds: string[], rent: 
   await ownedBuilding(buildingId, user.id);
   if (!unitIds.length || !(rent > 0) || rent > 10_000_000) return;
   await db.update(property).set({ monthlyRentPhp: rent })
-    .where(and(eq(property.buildingId, buildingId), inArray(property.id, unitIds)));
+    .where(and(eq(property.buildingId, buildingId), inArray(property.id, unitIds), ne(property.type, "bnb")));
   revalidateBuilding(buildingId);
 }
 
-export async function deleteBuilding(id: string) {
+/**
+ * Turns units into bed and breakfasts at this price per night, or changes the price of ones that already are.
+ * Occupied units, per-bed rooms and commercial units are left alone and returned in `skipped`.
+ */
+export async function setUnitsNightly(buildingId: string, unitIds: string[], rate: number): Promise<{ changed: number; skipped: string[] }> {
+  const { user } = await requireOwner();
+  const b = await ownedBuilding(buildingId, user.id);
+  const nightly = NightlyRate.safeParse(rate);
+  if (!unitIds.length || !nightly.success) return { changed: 0, skipped: [] };
+  const picked = await db.query.property.findMany({
+    where: and(eq(property.buildingId, buildingId), inArray(property.id, unitIds)),
+    columns: { id: true, unitLabel: true, type: true, stay: true }, orderBy: asc(property.unitLabel),
+  });
+  let changed = 0;
+  const skipped: string[] = [];
+  for (const u of picked) {
+    const done = await db.update(property).set({
+      type: "bnb", nightlyRatePhp: nightly.data, stay: u.stay ?? DEFAULT_STAY, title: unitTitle(b.name, u.unitLabel ?? "", "bnb", b.isDormitory),
+    }).where(and(eq(property.id, u.id), ne(property.status, "rented"), isNull(property.bedsTotal), ne(property.type, "commercial"))).returning({ id: property.id });
+    if (done.length) changed++; else skipped.push(u.unitLabel ?? "");
+  }
+  revalidateBuilding(buildingId);
+  return { changed, skipped };
+}
+
+export async function deleteBuilding(id: string): Promise<BuildingFormState> {
   const { user } = await requireOwner();
   const b = await ownedBuilding(id, user.id);
+  if (await openStays({ buildingId: id })) return { error: "Guests have confirmed bed and breakfast bookings in this building. Cancel those bookings first." };
   const unitPhotos = await db.select({ url: propertyPhoto.url }).from(propertyPhoto)
     .innerJoin(property, eq(property.id, propertyPhoto.propertyId)).where(eq(property.buildingId, id));
   await db.delete(building).where(eq(building.id, id));

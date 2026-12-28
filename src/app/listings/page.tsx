@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { and, asc, count, desc, eq, gte, ilike, lte, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, ilike, lte, ne, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { building, buildingPhoto, property, propertyPhoto } from "@/db/schema";
 import { publicListing } from "@/lib/visibility";
@@ -9,11 +9,6 @@ import { PROPERTY_TYPES } from "@/lib/ph";
 export const metadata = { title: "Browse rentals · Oopa" };
 
 const PAGE_SIZE = 12;
-const SORTS = {
-  newest: desc(property.createdAt),
-  price_asc: asc(property.monthlyRentPhp),
-  price_desc: desc(property.monthlyRentPhp),
-};
 
 type Search = { city?: string; type?: string; min?: string; max?: string; beds?: string; for?: string; sort?: string; page?: string };
 
@@ -29,16 +24,23 @@ export default async function ListingsPage({ searchParams }: { searchParams: Pro
     where.push(or(ilike(property.city, like), ilike(property.barangay, like), ilike(property.province, like), ilike(property.title, like))!);
   }
   if (sp.type && PROPERTY_TYPES.some(([v]) => v === sp.type)) where.push(eq(property.type, sp.type as typeof property.type.enumValues[number]));
-  if (num(sp.min) !== undefined) where.push(gte(property.monthlyRentPhp, num(sp.min)!));
-  if (num(sp.max) !== undefined) where.push(lte(property.monthlyRentPhp, num(sp.max)!));
+  // Prices are per night when browsing bed and breakfasts, per month otherwise. The two are never compared.
+  const nightly = sp.type === "bnb";
+  const price = nightly ? property.nightlyRatePhp : property.monthlyRentPhp;
+  if (num(sp.min) !== undefined) where.push(gte(price, num(sp.min)!));
+  if (num(sp.max) !== undefined) where.push(lte(price, num(sp.max)!));
+  if (!nightly && (num(sp.min) !== undefined || num(sp.max) !== undefined)) where.push(ne(property.type, "bnb"));
   if (num(sp.beds) !== undefined) where.push(gte(property.bedrooms, num(sp.beds)!));
   // "For women" / "For men": places that accept them (their own policy, or mixed / not specified).
   if (sp.for === "male" || sp.for === "female") {
     const g = sp.for;
-    where.push(sql`(${property.type} = 'commercial' or coalesce(${property.genderPolicy}, (select ${building.genderPolicy} from ${building} where ${building.id} = ${property.buildingId}), 'any') in ('any', ${g}))`);
+    where.push(sql`(${property.type} in ('commercial', 'bnb') or coalesce(${property.genderPolicy}, (select ${building.genderPolicy} from ${building} where ${building.id} = ${property.buildingId}), 'any') in ('any', ${g}))`);
   }
   const filter = and(...where);
-  const sort = SORTS[sp.sort as keyof typeof SORTS] ?? SORTS.newest;
+  const dir = sp.sort === "price_asc" ? asc : sp.sort === "price_desc" ? desc : null;
+  // By price: monthly rentals first, then bed and breakfasts, each by its own price.
+  const isStay = sql`${property.type} = 'bnb'`;
+  const sort = dir ? [isStay, dir(sql`case when ${isStay} then ${property.nightlyRatePhp} else ${property.monthlyRentPhp} end`)] : [desc(property.createdAt)];
 
   const [rows, [{ total }]] = await Promise.all([
     db.query.property.findMany({
@@ -70,8 +72,8 @@ export default async function ListingsPage({ searchParams }: { searchParams: Pro
           <option value="">Any type</option>
           {PROPERTY_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
-        <input className="input" name="min" type="number" min={0} defaultValue={sp.min} placeholder="Min ₱" />
-        <input className="input" name="max" type="number" min={0} defaultValue={sp.max} placeholder="Max ₱" />
+        <input className="input" name="min" type="number" min={0} defaultValue={sp.min} placeholder={nightly ? "Min ₱/night" : "Min ₱"} />
+        <input className="input" name="max" type="number" min={0} defaultValue={sp.max} placeholder={nightly ? "Max ₱/night" : "Max ₱"} />
         <select className="input" name="beds" defaultValue={sp.beds ?? ""}>
           <option value="">Any bedrooms</option>
           {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}+ BR</option>)}

@@ -23,6 +23,8 @@ export const user = pgTable("user", {
   suspendedAt: timestamp("suspended_at"),
   // An owner's own Contract of Lease template (plain text). Null means Oopa's default template.
   contractTemplate: text("contract_template"),
+  // The same for their short-stay (bed and breakfast) agreement.
+  bnbTemplate: text("bnb_template"),
   // The owner's civil status, citizenship and address, remembered to fill in their next contract.
   lessorProfile: jsonb("lessor_profile"),
 });
@@ -89,13 +91,18 @@ export const verification = pgTable(
 // ---------- Rentals ----------
 
 export const propertyType = pgEnum("property_type", [
-  "condo", "apartment", "house", "townhouse", "room", "bedspace", "commercial",
+  "condo", "apartment", "house", "townhouse", "room", "bedspace", "commercial", "bnb",
 ]);
 export const listingStatus = pgEnum("listing_status", ["draft", "active", "rented", "archived"]);
 export const furnishing = pgEnum("furnishing", ["unfurnished", "semi", "fully"]);
 export const applicationStatus = pgEnum("application_status", [
   "submitted", "reviewing", "approved", "rejected", "withdrawn",
 ]);
+
+// A short stay in a bed and breakfast unit. Only "confirmed" and "blocked" hold the dates.
+//  requested: the guest asked and signed the agreement; the host hasn't answered
+//  blocked:   dates the host closed themselves (booked elsewhere, repairs); no guest
+export const bookingStatus = pgEnum("booking_status", ["requested", "confirmed", "declined", "cancelled", "blocked"]);
 
 // How a utility is charged to the tenant.
 //  submeter: owner reads the unit's sub-meter monthly and bills usage × rate
@@ -215,6 +222,10 @@ export const property = pgTable(
     bedsTaken: smallint("beds_taken").notNull().default(0),
     ...dormColumns(),
     ...leaseColumns(),
+    // Bed and breakfast units (type "bnb"): price per night, and the stay settings (see StayTerms in src/lib/stay.ts).
+    // monthlyRentPhp keeps the last monthly rent (0 if there never was one) for when the unit goes back to leasing.
+    nightlyRatePhp: money("nightly_rate_php"),
+    stay: jsonb("stay"),
     // Secret for the private application link the owner sends to a renter they've agreed with (/apply/<token>).
     applyToken: text("apply_token").unique(),
     // Set when a site admin takes the listing down. The owner can't republish it until an admin restores it.
@@ -295,6 +306,38 @@ export const leaseContract = pgTable("lease_contract", {
   updatedAt: timestamp("updated_at").defaultNow().$onUpdate(() => new Date()).notNull(),
 });
 
+// A short stay, or dates the host blocked. check_out is the day the guest leaves, so that night is free for the next guest.
+// The database also refuses overlapping confirmed/blocked stays for a unit: the "booking_no_overlap" exclusion
+// constraint in drizzle/0010, which Drizzle can't describe here.
+export const booking = pgTable(
+  "booking",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    propertyId: uuid("property_id").notNull().references(() => property.id, { onDelete: "cascade" }),
+    guestId: text("guest_id").references(() => user.id, { onDelete: "cascade" }),
+    status: bookingStatus("status").notNull().default("requested"),
+    checkIn: date("check_in").notNull(),
+    checkOut: date("check_out").notNull(),
+    guests: smallint("guests").notNull().default(1),
+    // Frozen when the guest books: the price (StayQuote), their details (GuestForm) and the agreement text they signed.
+    quote: jsonb("quote"),
+    form: jsonb("form"),
+    agreement: text("agreement"),
+    signedName: text("signed_name"),
+    // The host signs by confirming.
+    hostSignedName: text("host_signed_name"),
+    confirmedAt: timestamp("confirmed_at"),
+    // The host's reason for blocking the dates. Never shown to guests.
+    note: text("note"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().$onUpdate(() => new Date()).notNull(),
+  },
+  (t) => [
+    index("booking_property_idx").on(t.propertyId, t.checkIn),
+    index("booking_guest_idx").on(t.guestId),
+  ],
+);
+
 export const meterReading = pgTable(
   "meter_reading",
   {
@@ -345,6 +388,11 @@ export const propertyRelations = relations(property, ({ one, many }) => ({
   photos: many(propertyPhoto),
   applications: many(application),
   readings: many(meterReading),
+  bookings: many(booking),
+}));
+export const bookingRelations = relations(booking, ({ one }) => ({
+  property: one(property, { fields: [booking.propertyId], references: [property.id] }),
+  guest: one(user, { fields: [booking.guestId], references: [user.id] }),
 }));
 export const meterReadingRelations = relations(meterReading, ({ one }) => ({
   property: one(property, { fields: [meterReading.propertyId], references: [property.id] }),
@@ -371,4 +419,5 @@ export type Property = typeof property.$inferSelect;
 export type Building = typeof building.$inferSelect;
 export type MeterReading = typeof meterReading.$inferSelect;
 export type Application = typeof application.$inferSelect;
+export type Booking = typeof booking.$inferSelect;
 export type User = typeof user.$inferSelect;

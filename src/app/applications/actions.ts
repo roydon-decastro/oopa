@@ -9,7 +9,9 @@ import { db } from "@/db";
 import { application, leaseApplication, property, user as userTable } from "@/db/schema";
 import { LeaseForm, leaseFormFrom, leaseTermsFor } from "@/lib/lease";
 import { listingForToken } from "@/lib/apply-link";
-import { statusForBeds } from "@/lib/dorm";
+import { isFull, statusForBeds } from "@/lib/dorm";
+import { shortDate } from "@/lib/stay";
+import { opensOn } from "@/lib/visibility";
 import { sendEmail } from "@/lib/email";
 import { requireOwner, requireUser } from "@/lib/session";
 
@@ -30,7 +32,9 @@ export async function decideApplication(id: string, status: "reviewing" | "appro
   await db.update(application).set({ status }).where(eq(application.id, id));
   // Per-bed rooms: approving a renter takes a bed; un-approving gives it back.
   const p = row.property;
-  if (p.bedsTotal != null && (status === "approved") !== (row.status === "approved")) {
+  // In a full room posted ahead of time, the renter is approved for the bed that is opening up, so the count stays as it is.
+  const opening = p.vacantFrom != null && isFull(p);
+  if (p.bedsTotal != null && !opening && (status === "approved") !== (row.status === "approved")) {
     const bedsTaken = Math.min(p.bedsTotal, Math.max(0, p.bedsTaken + (status === "approved" ? 1 : -1)));
     await db.update(property).set({ bedsTaken, status: statusForBeds(p.status, { bedsTotal: p.bedsTotal, bedsTaken }) })
       .where(eq(property.id, p.id));
@@ -94,6 +98,8 @@ export async function submitLease(token: string, _prev: LeaseState, formData: Fo
   const parsed = LeaseForm.safeParse(leaseFormFrom(formData));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const d = parsed.data;
+  const opens = opensOn(p);
+  if (opens && d.leaseStart < opens) return { error: `This place is available from ${shortDate(opens)}. Choose that date or later to start your lease.` };
   const terms = leaseTermsFor(p, p.building);
   const occupants = 1 + d.otherTenants.length;
   if (terms.maxOccupants && occupants > terms.maxOccupants) {

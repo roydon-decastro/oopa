@@ -16,7 +16,7 @@ import { parseBeds, parseRules, statusForBeds } from "@/lib/dorm";
 import { parseLeaseTerms } from "@/lib/lease";
 import { MAX_FLOORS, unitTitle } from "@/lib/units";
 import { openStays } from "@/lib/booking";
-import { parseStay } from "@/lib/stay";
+import { parseStay, vacantFromProblem } from "@/lib/stay";
 
 export type FormState = { error?: string } | undefined;
 
@@ -146,13 +146,23 @@ export async function updateProperty(id: string, _prev: FormState, formData: For
   if (values.type !== "bnb" && existing.type === "bnb") {
     if (await openStays({ propertyId: id })) return { error: "This unit still has confirmed bed and breakfast bookings. Cancel them, or change the type after they end." };
   }
+  // The form of an occupied unit asks when it becomes free instead of "Available from". Blank keeps it hidden.
+  let vacantFrom = existing.vacantFrom;
+  if (existing.status === "rented" && formData.has("vacantFrom")) {
+    vacantFrom = String(formData.get("vacantFrom")) || null;
+    const problem = vacantFrom && vacantFrom !== existing.vacantFrom ? vacantFromProblem(vacantFrom) : null;
+    if (problem) return { error: problem };
+  }
   const files = photosFrom(formData);
   const photoErr = checkPhotos(files, existing.photos.length);
   if (photoErr) return { error: photoErr };
 
   const intent = formData.get("intent");
   const status = statusForBeds(intent === "publish" ? "active" : intent === "draft" ? "draft" : existing.status, values);
-  await db.update(property).set({ ...values, ...unitFields, status }).where(eq(property.id, id));
+  await db.update(property).set({
+    ...values, ...unitFields, status, vacantFrom: status === "rented" ? vacantFrom : null,
+    availableFrom: formData.has("availableFrom") ? values.availableFrom ?? null : existing.availableFrom,
+  }).where(eq(property.id, id));
   if (existing.buildingId && unitFields && unitFields.floor > topFloor) {
     await db.update(building).set({ floors: unitFields.floor }).where(eq(building.id, existing.buildingId));
   }
@@ -175,12 +185,26 @@ export async function setStatus(id: string, status: "draft" | "active" | "rented
     // Per-bed rooms: "Mark rented" fills every bed; relisting a full room frees them all.
     const bedsTaken = status === "rented" ? row.bedsTotal
       : status === "active" && row.bedsTaken >= row.bedsTotal ? 0 : row.bedsTaken;
-    await db.update(property).set({ bedsTaken, status: statusForBeds(status, { bedsTotal: row.bedsTotal, bedsTaken }) })
+    await db.update(property).set({ bedsTaken, status: statusForBeds(status, { bedsTotal: row.bedsTotal, bedsTaken }), vacantFrom: null })
       .where(eq(property.id, id));
   } else {
-    await db.update(property).set({ status }).where(eq(property.id, id));
+    await db.update(property).set({ status, vacantFrom: null }).where(eq(property.id, id));
   }
   revalidatePath("/dashboard");
+  revalidatePath(`/listings/${id}`);
+}
+
+/** Keeps a unit occupied but shows it to renters with the date it becomes free. A blank date hides it again. */
+export async function postOccupied(id: string, date: string): Promise<FormState> {
+  const { user: me } = await requireOwner();
+  const row = await ownedProperty(id, me.id);
+  const problem = date ? vacantFromProblem(date) : null;
+  if (problem) return { error: problem };
+  if (row.type === "bnb") return { error: "Bed and breakfast units use the booking calendar instead." };
+  if (row.bedsTotal != null && row.bedsTaken < row.bedsTotal) return { error: "This room still has free beds, so publish it as usual." };
+  await db.update(property).set(date ? { status: "rented", vacantFrom: date } : { vacantFrom: null }).where(eq(property.id, id));
+  revalidatePath("/dashboard");
+  revalidatePath(`/listings/${id}`);
 }
 
 /** One bed more (+1) or less (-1) taken in a per-bed room. Publishes or hides the room as it fills up or frees up. */
@@ -189,7 +213,7 @@ export async function adjustBeds(id: string, delta: 1 | -1) {
   const row = await ownedProperty(id, me.id);
   if (row.bedsTotal == null) return;
   const bedsTaken = Math.min(row.bedsTotal, Math.max(0, row.bedsTaken + delta));
-  await db.update(property).set({ bedsTaken, status: statusForBeds(row.status, { bedsTotal: row.bedsTotal, bedsTaken }) })
+  await db.update(property).set({ bedsTaken, status: statusForBeds(row.status, { bedsTotal: row.bedsTotal, bedsTaken }), ...(bedsTaken < row.bedsTotal ? { vacantFrom: null } : {}) })
     .where(eq(property.id, id));
   revalidatePath("/dashboard");
   revalidatePath(`/listings/${id}`);

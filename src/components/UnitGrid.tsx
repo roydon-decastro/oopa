@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useActionState, useState, useTransition } from "react";
-import { addFloors, addUnit, deleteUnits, removeTopFloor, setUnitsNightly, setUnitsRent, setUnitsStatus, type BuildingFormState } from "@/app/dashboard/buildings/actions";
+import { addFloors, addUnit, deleteUnits, postOccupiedUnits, removeTopFloor, setUnitsNightly, setUnitsRent, setUnitsStatus, type BuildingFormState } from "@/app/dashboard/buildings/actions";
 import { formatPHP } from "@/lib/format";
+import { shortDate, todayPH } from "@/lib/stay";
 import { adjustBeds } from "@/app/dashboard/actions";
 
 type Unit = {
@@ -11,6 +12,8 @@ type Unit = {
   unitLabel: string | null;
   floor: number | null;
   status: "draft" | "active" | "rented" | "archived";
+  /** Occupied, but shown to renters with this date. */
+  vacantFrom: string | null;
   removed?: boolean;
   commercial: boolean;
   bnb: boolean;
@@ -37,6 +40,7 @@ export default function UnitGrid({ buildingId, units, floorCount, dorm = false }
   const word = dorm ? "room" : "unit";
   const [selected, setSelected] = useState<string[]>([]);
   const [rent, setRent] = useState("");
+  const [freeOn, setFreeOn] = useState("");
   const [nightly, setNightly] = useState("");
   const [pending, start] = useTransition();
   const [addState, addAction, adding] = useActionState(
@@ -73,6 +77,14 @@ export default function UnitGrid({ buildingId, units, floorCount, dorm = false }
     setNotice([
       deleted ? `Deleted ${deleted} unit${deleted === 1 ? "" : "s"}.` : "",
       kept.length ? `Kept ${kept.join(", ")}: occupied, or with applications, bookings or meter readings on record. Mark ${kept.length === 1 ? "it" : "them"} “Not for rent” instead to hide ${kept.length === 1 ? "it" : "them"} and keep the records.` : "",
+    ].filter(Boolean).join(" "));
+  });
+  const postOccupied = () => bulk(async () => {
+    const { error, posted, skipped } = await postOccupiedUnits(buildingId, selected, freeOn);
+    if (!error) setFreeOn("");
+    setNotice(error ?? [
+      posted ? `${posted} ${word}${posted === 1 ? " is" : "s are"} marked occupied and shown to renters as available from ${shortDate(freeOn)}.` : "",
+      skipped.length ? `Skipped ${skipped.join(", ")}: bed and breakfast, or a room that still has free beds.` : "",
     ].filter(Boolean).join(" "));
   });
   const useAsBnb = () => bulk(async () => {
@@ -134,6 +146,11 @@ export default function UnitGrid({ buildingId, units, floorCount, dorm = false }
               <button className="btn-outline px-3 py-1.5" disabled={pending || !(Number(rent) > 0)}
                 onClick={() => bulk(async () => { await setUnitsRent(buildingId, selected, Number(rent)); setRent(""); })}>Set rent</button>
             </span>
+            <label className="flex items-center gap-1">
+              <span className="whitespace-nowrap">Occupied, available from</span>
+              <input className="input w-36 py-1.5" type="date" min={todayPH()} value={freeOn} onChange={(e) => setFreeOn(e.target.value)} />
+              <button type="button" className="btn-outline px-3 py-1.5" disabled={pending || !freeOn} onClick={postOccupied}>Post</button>
+            </label>
             <span className="flex items-center gap-1">
               <input className="input w-28 py-1.5" type="number" min={1} placeholder="₱ per night" aria-label="Price per night" value={nightly} onChange={(e) => setNightly(e.target.value)} />
               <button className="btn-outline px-3 py-1.5" disabled={pending || !(Number(nightly) > 0)} onClick={useAsBnb}>Use as B&amp;B</button>
@@ -181,6 +198,9 @@ export default function UnitGrid({ buildingId, units, floorCount, dorm = false }
                     {u.commercial && <p className="mb-0.5 w-fit rounded bg-violet-100 px-1.5 py-0.5 text-xs font-medium text-violet-800">Commercial</p>}
                     {u.bnb && <p className="mb-0.5 w-fit rounded bg-orange-100 px-1.5 py-0.5 text-xs font-medium text-orange-800">Bed &amp; breakfast</p>}
                     <p className="text-xs font-medium text-slate-600">{u.removed ? "Taken down by Oopa" : (u.bnb ? BNB_LABEL : u.bedsTotal != null ? DORM_LABEL : LABEL)[u.status]}</p>
+                    {u.vacantFrom && !u.removed && (u.vacantFrom > todayPH()
+                      ? <p className="text-xs font-medium text-sky-800">Listed · free {shortDate(u.vacantFrom)}</p>
+                      : <p className="text-xs font-medium text-amber-800">Listed · was due free {shortDate(u.vacantFrom)}</p>)}
                     <p className="mt-1 text-sm">{formatPHP(u.bnb ? u.nightlyRatePhp ?? 0 : u.monthlyRentPhp)}{u.bnb && <span className="text-xs text-slate-500">/night</span>}{u.bedsTotal != null && <span className="text-xs text-slate-500">/bed</span>}</p>
                     {u.bedsTotal == null && !u.commercial && <p className="text-xs text-slate-500">{u.bedrooms === 0 ? "Studio" : `${u.bedrooms} BR`}</p>}
                   </Link>

@@ -27,6 +27,7 @@ export default async function BuildingDashboard({
   if (!b) notFound();
   const units = b.units.map((u) => ({
     id: u.id, unitLabel: u.unitLabel, floor: u.floor, status: u.status, monthlyRentPhp: u.monthlyRentPhp, bedrooms: u.bedrooms,
+    vacantFrom: u.status === "rented" ? u.vacantFrom : null,
     commercial: isCommercial(u),
     bnb: isBnb(u), nightlyRatePhp: u.nightlyRatePhp, bookingRequests: u.bookings.length,
     removed: !!u.removedAt,

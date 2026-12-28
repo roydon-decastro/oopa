@@ -4,13 +4,13 @@ import { and, asc, eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import { db } from "@/db";
 import { application, buildingPhoto, property, propertyPhoto } from "@/db/schema";
-import { isPublicListing } from "@/lib/visibility";
+import { isPosted, isPublicListing, opensOn } from "@/lib/visibility";
 import { isAdmin } from "@/lib/admin";
 import { GENDER_LABEL, bedsLeft, effectiveRules } from "@/lib/dorm";
 import { getSession } from "@/lib/session";
 import { formatPHP, priceLabel } from "@/lib/format";
 import { takenDates } from "@/lib/booking";
-import { cancellationSummary, clock, isBnb, nightsLabel, stayTermsOf, todayPH } from "@/lib/stay";
+import { cancellationSummary, clock, isBnb, nightsLabel, shortDate, stayTermsOf, todayPH } from "@/lib/stay";
 import BookingWidget from "@/components/BookingWidget";
 import { FURNISHING, PROPERTY_TYPES } from "@/lib/ph";
 import { isCommercial } from "@/lib/units";
@@ -61,6 +61,9 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
   const moveInCost = p.monthlyRentPhp * (p.advanceMonths + p.depositMonths);
   const perBed = p.bedsTotal != null;
   const free = bedsLeft(p);
+  const opens = opensOn(p);
+  // Occupied but posted ahead: a full room has one bed opening up.
+  const opening = isPosted(p) && !free;
   const commercial = isCommercial(p);
   const bnb = isBnb(p);
   const stay = stayTermsOf(p);
@@ -72,7 +75,7 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
     ...(p.building ? [[room ? "Room" : "Unit", `${p.unitLabel} · Floor ${p.floor}`] as [string, string]] : []),
     ["Type", typeLabel[p.type]],
     ...(perBed
-      ? [["Beds", `${free} of ${p.bedsTotal} free`] as [string, string]]
+      ? [["Beds", opening ? `${p.bedsTotal} in the room, 1 opening up` : `${free} of ${p.bedsTotal} free`] as [string, string]]
       : commercial ? [] : [["Bedrooms", p.bedrooms === 0 ? "Studio" : String(p.bedrooms)] as [string, string]]),
     ...(rules.genderPolicy ? [["For", GENDER_LABEL[rules.genderPolicy]] as [string, string]] : []),
     ...(rules.curfew ? [["Curfew", rules.curfew] as [string, string]] : []),
@@ -89,7 +92,7 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
       ["Guests", `Up to ${stay.maxGuests}`], ["Breakfast", stay.breakfast ? "Included" : "Not included"],
       ["Minimum stay", nightsLabel(stay.minNights)],
     ] as [string, string][] : [["Minimum lease", `${p.minLeaseMonths} months`] as [string, string]]),
-    ["Available", p.availableFrom ? new Date(p.availableFrom).toLocaleDateString("en-PH", { dateStyle: "medium" }) : "Now"],
+    ["Available", opens ? `From ${shortDate(opens)}` : "Now"],
   ];
 
   return (
@@ -99,7 +102,7 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
         <p className="mt-4 rounded-md bg-red-50 px-4 py-2 text-sm text-red-800">
           This listing was taken down by Oopa and is hidden from renters.{p.removedReason ? ` Reason: ${p.removedReason}` : ""}
         </p>
-      ) : p.status !== "active" && (
+      ) : !isPublicListing(p) && (
         <p className="mt-4 rounded-md bg-amber-50 px-4 py-2 text-sm text-amber-800">
           {isOwner ? "Only you can see this listing because it isn\u2019t published." : "This listing isn\u2019t published, so renters can\u2019t see it."}
         </p>
@@ -213,9 +216,10 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
           </p>
           {perBed && (
             <p className={`mt-1 text-sm font-medium ${free ? "text-emerald-700" : "text-slate-500"}`}>
-              {free ? `${free} bed${free === 1 ? "" : "s"} available` : "All beds taken"}
+              {free ? `${free} bed${free === 1 ? "" : "s"} available` : opening ? "1 bed opening up" : "All beds taken"}
             </p>
           )}
+          {opens && <p className="mt-2 w-fit rounded-full bg-sky-100 px-3 py-1 text-sm font-medium text-sky-900">Available from {shortDate(opens)}</p>}
           <p className="mt-2 text-sm text-slate-600">
             {p.advanceMonths} month{p.advanceMonths === 1 ? "" : "s"} advance + {p.depositMonths} month{p.depositMonths === 1 ? "" : "s"} deposit
           </p>

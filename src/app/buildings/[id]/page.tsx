@@ -4,11 +4,11 @@ import { and, asc, eq, ne, notInArray } from "drizzle-orm";
 import type { Metadata } from "next";
 import { db } from "@/db";
 import { building, buildingPhoto, property, propertyPhoto } from "@/db/schema";
-import { publicListing } from "@/lib/visibility";
+import { isPosted, opensOn, publicListing } from "@/lib/visibility";
 import { GENDER_LABEL, bedsLeft } from "@/lib/dorm";
 import { getSession } from "@/lib/session";
 import { formatPHP } from "@/lib/format";
-import { isBnb } from "@/lib/stay";
+import { isBnb, shortDate } from "@/lib/stay";
 import { isCommercial } from "@/lib/units";
 import { describeTerms, effectiveTerms } from "@/lib/utilities";
 
@@ -51,11 +51,14 @@ export default async function BuildingPage({ params }: { params: Promise<{ id: s
   const total = await db.$count(property, and(eq(property.buildingId, b.id), ne(property.status, "archived")));
   const totalRooms = dorm ? await db.$count(property, and(eq(property.buildingId, b.id), ne(property.status, "archived"), notInArray(property.type, ["commercial", "bnb"]))) : 0;
   if (!isOwner && b.units.length === 0 && total === 0) notFound();
-  const shops = b.units.filter(isCommercial).length;
-  const stays = b.units.filter(isBnb).length;
-  const homes = b.units.length - shops - stays;
+  // The heading counts what's free today; units with a later date are "available soon".
+  const now = b.units.filter((u) => !opensOn(u) && !(isPosted(u) && u.bedsTotal != null));
+  const soon = b.units.length - now.length;
+  const shops = now.filter(isCommercial).length;
+  const stays = now.filter(isBnb).length;
+  const homes = now.length - shops - stays;
   const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
-  const freeBeds = b.units.reduce((n, u) => n + (bedsLeft(u) ?? 0), 0);
+  const freeBeds = now.reduce((n, u) => n + (bedsLeft(u) ?? 0), 0);
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8">
@@ -82,22 +85,24 @@ export default async function BuildingPage({ params }: { params: Promise<{ id: s
                   freeBeds ? `${plural(freeBeds, "bed")} available in ${plural(homes, "room")}` : "",
                   shops ? `${plural(shops, "commercial unit")} available` : "", stays ? `${plural(stays, "bed and breakfast unit")}` : "",
                 ].filter(Boolean).join(", plus ") || "No beds available right now")
-              : (b.units.length ? `${plural(b.units.length, "unit")} available${(shops || stays) && b.units.length > Math.max(shops, stays) ? ` (${[shops ? `${shops} commercial` : "", stays ? `${stays} bed and breakfast` : ""].filter(Boolean).join(", ")})` : ""}` : "No units available right now")}
+              : (now.length ? `${plural(now.length, "unit")} available${(shops || stays) && now.length > Math.max(shops, stays) ? ` (${[shops ? `${shops} commercial` : "", stays ? `${stays} bed and breakfast` : ""].filter(Boolean).join(", ")})` : ""}` : "No units available right now")}
+            {soon > 0 && `, ${soon} available soon`}
           </h2>
           {b.units.length > 0 && (
             <div className="mt-4 overflow-hidden rounded-xl border border-slate-200">
               <table className="w-full text-left text-sm">
                 <thead className="bg-slate-50 text-slate-600">
-                  <tr><th className="p-3">{dorm ? "Room" : "Unit"}</th><th className="p-3">Floor</th><th className="p-3">{dorm ? "Beds" : "Layout"}</th><th className="hidden p-3 sm:table-cell">Size</th><th className="p-3">Rent</th><th className="p-3"></th></tr>
+                  <tr><th className="p-3">{dorm ? "Room" : "Unit"}</th><th className="p-3">Floor</th><th className="p-3">{dorm ? "Beds" : "Layout"}</th><th className="hidden p-3 sm:table-cell">Size</th><th className="p-3">Rent</th><th className="p-3">Available</th><th className="p-3"></th></tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
                   {b.units.map((u) => (
                     <tr key={u.id}>
                       <td className="p-3 font-semibold">{u.unitLabel}</td>
                       <td className="p-3">{u.floor}</td>
-                      <td className="p-3">{u.bedsTotal != null ? `${bedsLeft(u)} of ${u.bedsTotal} free` : isCommercial(u) ? `Commercial · ${u.bathrooms} bath` : `${isBnb(u) ? "Bed and breakfast · " : ""}${u.bedrooms === 0 ? "Studio" : `${u.bedrooms} BR`} · ${u.bathrooms} bath`}</td>
+                      <td className="p-3">{u.bedsTotal != null ? isPosted(u) ? "1 bed opening up" : `${bedsLeft(u)} of ${u.bedsTotal} free` : isCommercial(u) ? `Commercial · ${u.bathrooms} bath` : `${isBnb(u) ? "Bed and breakfast · " : ""}${u.bedrooms === 0 ? "Studio" : `${u.bedrooms} BR`} · ${u.bathrooms} bath`}</td>
                       <td className="hidden p-3 sm:table-cell">{u.floorAreaSqm ? `${u.floorAreaSqm} sqm` : "—"}</td>
                       <td className="p-3 font-medium text-emerald-800">{formatPHP(isBnb(u) ? u.nightlyRatePhp ?? 0 : u.monthlyRentPhp)}{isBnb(u) && <span className="font-normal text-slate-500">/night</span>}{u.bedsTotal != null && <span className="font-normal text-slate-500">/bed</span>}</td>
+                      <td className="p-3">{opensOn(u) ? shortDate(opensOn(u)!) : "Now"}</td>
                       <td className="p-3 text-right"><Link href={`/listings/${u.id}`} className="btn px-3 py-1.5 text-sm">{isBnb(u) ? "View & book" : "View & apply"}</Link></td>
                     </tr>
                   ))}

@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { application } from "@/db/schema";
 import { listingForToken } from "@/lib/apply-link";
 import { getSession } from "@/lib/session";
+import { opensOn } from "@/lib/visibility";
 import { leaseTermsFor } from "@/lib/lease";
 import { submitLease } from "@/app/applications/actions";
 import LeaseApplicationForm from "@/components/LeaseApplicationForm";
@@ -80,7 +81,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ token: s
         Fill this in after you&apos;ve viewed the place and agreed on the rental with the owner. Only the owner of this listing will see your answers.
       </p>
       <div className="mt-8">
-        <LeaseApplicationForm action={submitLease.bind(null, token)} terms={terms}
+        <LeaseApplicationForm action={submitLease.bind(null, token)} terms={terms} opensOn={opensOn(p)}
           defaults={{ fullName: session.user.name, contactNumbers: session.user.phone ?? "" }} />
       </div>
     </main>

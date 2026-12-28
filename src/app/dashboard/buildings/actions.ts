@@ -1,6 +1,6 @@
 "use server";
 
-import { and, asc, eq, gte, inArray, isNotNull, isNull, max, ne, notExists, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNotNull, isNull, max, ne, notExists, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -13,7 +13,7 @@ import { parseUtilities } from "@/lib/utility-input";
 import { parseRules } from "@/lib/dorm";
 import { parseLeaseTerms } from "@/lib/lease";
 import { openStays } from "@/lib/booking";
-import { DEFAULT_STAY, NightlyRate } from "@/lib/stay";
+import { DEFAULT_STAY, NightlyRate, vacantFromProblem } from "@/lib/stay";
 import { MAX_FLOORS, MAX_UNITS, isCommercial, unitTitle, unitsOnFloor, type FloorPlan } from "@/lib/units";
 
 export type BuildingFormState = { error?: string } | undefined;
@@ -317,15 +317,34 @@ export async function setUnitsStatus(buildingId: string, unitIds: string[], stat
   if (!unitIds.length) return;
   const where = and(eq(property.buildingId, buildingId), inArray(property.id, unitIds));
   // A bed and breakfast is never "occupied": its bookings show which nights are taken.
-  await db.update(property).set({ status }).where(and(where, isNull(property.bedsTotal), status === "rented" ? ne(property.type, "bnb") : undefined));
+  await db.update(property).set({ status, vacantFrom: null }).where(and(where, isNull(property.bedsTotal), status === "rented" ? ne(property.type, "bnb") : undefined));
   // Per-bed rooms: "Mark full" fills every bed; listing a full room as vacant frees its beds.
   await db.update(property).set({
     status,
+    vacantFrom: null,
     bedsTaken: status === "rented" ? sql`${property.bedsTotal}`
       : status === "active" ? sql`case when ${property.bedsTaken} >= ${property.bedsTotal} then 0 else ${property.bedsTaken} end`
       : sql`${property.bedsTaken}`,
   }).where(and(where, isNotNull(property.bedsTotal)));
   revalidateBuilding(buildingId);
+}
+
+/**
+ * Marks units occupied but shows them to renters with the date they become free.
+ * Bed and breakfasts and rooms that still have free beds are left alone and returned in `skipped`.
+ */
+export async function postOccupiedUnits(buildingId: string, unitIds: string[], date: string): Promise<{ error?: string; posted: number; skipped: string[] }> {
+  const { user } = await requireOwner();
+  await ownedBuilding(buildingId, user.id);
+  const problem = vacantFromProblem(date);
+  if (problem || !unitIds.length) return { error: problem ?? undefined, posted: 0, skipped: [] };
+  const where = and(eq(property.buildingId, buildingId), inArray(property.id, unitIds));
+  const done = await db.update(property).set({ status: "rented", vacantFrom: date })
+    .where(and(where, ne(property.type, "bnb"), or(isNull(property.bedsTotal), gte(property.bedsTaken, property.bedsTotal)))).returning({ id: property.id });
+  const ok = new Set(done.map((d) => d.id));
+  const picked = await db.query.property.findMany({ where, columns: { id: true, unitLabel: true }, orderBy: asc(property.unitLabel) });
+  revalidateBuilding(buildingId);
+  return { posted: ok.size, skipped: picked.filter((p) => !ok.has(p.id)).map((p) => p.unitLabel ?? "") };
 }
 
 export async function setUnitsRent(buildingId: string, unitIds: string[], rent: number) {

@@ -3,16 +3,19 @@
 import { useActionState, useState } from "react";
 import type { LeaseState } from "@/app/applications/actions";
 import { formatPHP } from "@/lib/format";
+import { shortDate } from "@/lib/stay";
 import { paymentCovenants, type LeaseTerms } from "@/lib/lease";
 
 type Props = {
   action: (prev: LeaseState, formData: FormData) => Promise<LeaseState>;
   terms: LeaseTerms;
+  /** The first day the place is free, when it isn't free yet. */
+  opensOn: string | null;
   defaults: { fullName: string; contactNumbers: string };
 };
 
 /** The lease application form, laid out like the paper form owners use. */
-export default function LeaseApplicationForm({ action, terms, defaults }: Props) {
+export default function LeaseApplicationForm({ action, terms, opensOn, defaults }: Props) {
   const [state, formAction, pending] = useActionState(action, undefined);
   const maxOthers = Math.max(0, (terms.maxOccupants ?? 6) - 1);
   const [others, setOthers] = useState(Math.min(1, maxOthers));
@@ -59,7 +62,8 @@ export default function LeaseApplicationForm({ action, terms, defaults }: Props)
         <Row label={terms.perBed ? "Current base rent (per bed)" : "Current base rent"} value={formatPHP(terms.rentPhp)} />
         <label className="block">
           <span className="label">Start of lease period (tentative)</span>
-          <input className="input bg-yellow-50" type="date" name="leaseStart" min={today} required />
+          <input className="input bg-yellow-50" type="date" name="leaseStart" min={opensOn ?? today} required />
+          {opensOn && <span className="mt-1 block text-xs text-slate-600">Available from {shortDate(opensOn)}.</span>}
         </label>
         <Row label="Security deposit amount" value={formatPHP(terms.rentPhp * terms.depositMonths)} />
       </Band>

@@ -54,6 +54,14 @@ export function isIsoDate(s: string) {
   return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
 }
 
+/** The error for a move-out date an owner entered, or null when it's fine. */
+export function vacantFromProblem(d: string): string | null {
+  if (!isIsoDate(d)) return "Choose the date the unit becomes available.";
+  if (d < todayPH()) return "The availability date can't be in the past. If the unit is free now, list it as vacant.";
+  if (d > addDays(todayPH(), 730)) return "Choose a date within the next two years.";
+  return null;
+}
+
 /** Today's date in the Philippines. */
 export const todayPH = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });
 

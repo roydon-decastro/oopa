@@ -45,6 +45,9 @@ export const bedsLeft = (p: { bedsTotal: number | null; bedsTaken: number }) =>
   p.bedsTotal == null ? null : Math.max(0, p.bedsTotal - p.bedsTaken);
 
 type Status = "draft" | "active" | "rented" | "archived";
+/** True when a per-bed room has no free bed. */
+export const isFull = (b: Beds) => b.bedsTotal != null && b.bedsTaken >= b.bedsTotal;
+
 /** A published bed listing is "rented" when every bed is taken, and listed again as soon as one frees up. */
 export function statusForBeds(status: Status, beds: Beds): Status {
   if (beds.bedsTotal == null || (status !== "active" && status !== "rented")) return status;

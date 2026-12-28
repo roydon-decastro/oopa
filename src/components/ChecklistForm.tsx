@@ -6,13 +6,14 @@ import {
   CONDITIONS, MAX_ITEM_PHOTOS, METER_KEY, byRoom, isChargeable, isWorse, settle,
   type Condition, type InspectionItem, type InspectionKind, type SettlementData,
 } from "@/lib/inspection";
+import { billCharges, extraCharges, type ExtraRates } from "@/lib/bill";
 import { shrinkPhoto } from "@/lib/shrink-photo";
 import { UNIT, UTILITY_LABEL, charge, formatPHP2, type Utility } from "@/lib/utilities";
 
 type Photo = { id: string; itemKey: string; url: string };
 export type MeterInfo = { meterNo: string | null; metered: boolean; hint: string | null; reading: number | null;
   /** What the final bill counts from, for sub-metered units. */
-  bill: { from: number; ratePhp: number | null; minimumPhp: number | null } | null;
+  bill: { from: number; ratePhp: number | null; minimumPhp: number | null; extras: ExtraRates } | null;
 };
 
 type Props = {
@@ -105,7 +106,8 @@ export default function ChecklistForm(p: Props) {
   const addBill = (u: Utility) => {
     const { bill } = p.meters[u];
     const used = bill && readings[u].trim() !== "" ? Math.round((Number(readings[u]) - bill.from) * 100) / 100 : -1;
-    addDeduction(`Final ${u} bill`, bill && used >= 0 ? String(charge(used, bill) ?? "") : "");
+    const amount = bill && used >= 0 ? charge(used, bill) : null;
+    addDeduction(`Final ${u} bill`, bill && amount != null ? String(billCharges({ amountPhp: amount, ...extraCharges(amount, bill.extras) })) : "");
   };
   const money = settle(items.map((i) => ({ ...i, costPhp: chargeable(i) ? i.costPhp : null })), {
     depositPhp: num(deposit), deductions: deductions.map((d) => ({ label: d.label, amountPhp: num(d.amount) ?? 0 })),

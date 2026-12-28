@@ -82,6 +82,7 @@ export default async function MyApplications({ searchParams }: { searchParams: P
                   {a.status === "approved" && !moveOut && (
                     <Link href={`/applications/${a.id}/move-out`} className={`${leaving && waitingFor(leaving) === "renter" ? "btn" : "btn-outline"} px-3 py-1.5 text-sm`}>📦 {leaving ? "View my move-out" : "Move out"}</Link>
                   )}
+                  {a.status === "approved" && <Link href="/bills" className="btn-outline px-3 py-1.5 text-sm">💡 Utility bills</Link>}
                   {a.status === "approved" && (
                     <Link href={`/issues/new?property=${a.property.id}`} className="btn-outline px-3 py-1.5 text-sm">🛠 Report an issue</Link>
                   )}

@@ -23,9 +23,10 @@ export default function Privacy() {
         <li><strong>Bed and breakfast bookings (guests):</strong> full name, contact number, home address, the type and number of one valid ID, the other guests&apos; names, your dates, any message to the host, and the short-stay agreement with your typed signature.</li>
         <li><strong>Issues and requests (renters, guests and owners):</strong> what you report about the place you rent, the photos you attach, and the replies between you and the owner.</li>
         <li><strong>Move-in and move-out (owners and renters):</strong> the checklists of the unit&apos;s condition with their photos and meter readings, the deposit and any deductions, the renter&apos;s confirmation or comments, and a renter&apos;s move-out date, message and inspection time.</li>
+        <li><strong>Utility bills (owners and renters):</strong> meter readings, charges and amounts owed, when a bill was marked as paid and confirmed, any payment details the renter types in, and the account names and numbers an owner chooses to print on their bills.</li>
         <li><strong>Technical data:</strong> IP address, browser type and log-in session cookies needed to keep you signed in and to protect the site from abuse.</li>
       </ul>
-      <p>We do not ask for bank details or copies of your IDs through the site. Bring photocopies of your IDs when you sign the contract with the owner.</p>
+      <p>We do not ask renters for bank details, or anyone for copies of their IDs, through the site. Oopa doesn&apos;t handle payments: bills are paid directly to the owner. Bring photocopies of your IDs when you sign the contract with the owner.</p>
 
       <h2>2. Why we use it (purpose and legal basis)</h2>
       <ul>
@@ -39,7 +40,7 @@ export default function Privacy() {
       <h2>3. Who can see your data</h2>
       <ul>
         <li><strong>The public</strong> sees published listings, including the owner&apos;s display name, but not the owner&apos;s email or phone number.</li>
-        <li><strong>An owner</strong> sees the inquiries sent to their own properties. A renter&apos;s email and mobile number are only shown once the owner replies. A lease application is shown only to the owner of that property, who uses it to check the tenant and prepare the lease contract. A contract of lease is shown only to that owner and, once the owner sends it, to that renter. A booking and its agreement are shown only to that host and guest; other visitors only see which nights are taken. An issue and its replies are shown only to the renter or guest who raised it and to that owner. Move-in and move-out checklists and move-out requests are shown only to that renter and that owner.</li>
+        <li><strong>An owner</strong> sees the inquiries sent to their own properties. A renter&apos;s email and mobile number are only shown once the owner replies. A lease application is shown only to the owner of that property, who uses it to check the tenant and prepare the lease contract. A contract of lease is shown only to that owner and, once the owner sends it, to that renter. A booking and its agreement are shown only to that host and guest; other visitors only see which nights are taken. An issue and its replies are shown only to the renter or guest who raised it and to that owner. Move-in and move-out checklists and move-out requests are shown only to that renter and that owner. A utility bill, with the owner&apos;s payment accounts, email and phone number, is shown only to that owner and the renter it&apos;s for; in a shared room, to everyone renting there.</li>
         <li><strong>Service providers</strong> that host and run the site for us, under data processing terms: Vercel (web hosting and photo storage), Neon (database), Cloudflare (a bot check on the sign-up page, which sees your IP address and browser details) and our email provider. Some of these store data outside the Philippines; we use providers with appropriate safeguards as required by the Data Privacy Act.</li>
         <li><strong>Authorities</strong>, when required by law or a lawful order.</li>
       </ul>

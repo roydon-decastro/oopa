@@ -27,6 +27,8 @@ export const user = pgTable("user", {
   bnbTemplate: text("bnb_template"),
   // The owner's civil status, citizenship and address, remembered to fill in their next contract.
   lessorProfile: jsonb("lessor_profile"),
+  // What goes on the owner's utility bills: due date, extra charges, payment accounts and notes (BillSettings in src/lib/bill.ts).
+  billSettings: jsonb("bill_settings"),
 });
 
 export const session = pgTable(
@@ -286,7 +288,6 @@ export const application = pgTable(
   ],
 );
 
-// A sub-meter reading. Usage and charge are computed when saved, using the rate in effect then.
 // The lease application form a renter fills in through the owner's private link, after agreeing terms. One per application.
 // `form` holds the answers (see LeaseForm in src/lib/lease.ts); `terms` is a snapshot of the rent and covenants they agreed to.
 export const leaseApplication = pgTable("lease_application", {
@@ -384,6 +385,9 @@ export const issueMessage = pgTable(
   (t) => [index("issue_message_issue_idx").on(t.issueId, t.createdAt)],
 );
 
+// A sub-meter reading. Usage and charge are computed when saved, using the rate in effect then.
+// A reading with an amount is also the renter's bill for that period. Its total is the amount plus the extra charges.
+// Unpaid earlier bills are added when a bill is shown (src/lib/bill.ts), and bills paid together share the same paid_at.
 export const meterReading = pgTable(
   "meter_reading",
   {
@@ -397,6 +401,18 @@ export const meterReading = pgTable(
     consumption: numeric("consumption", { precision: 12, scale: 2, mode: "number" }),
     ratePhp: rate("rate_php"),
     amountPhp: money("amount_php"),
+    // Extra charges and due date from the owner's bill settings when the reading was saved.
+    maintenancePhp: money("maintenance_php").notNull().default(0),
+    environmentalPhp: money("environmental_php").notNull().default(0),
+    vatPhp: money("vat_php").notNull().default(0),
+    dueDate: date("due_date"),
+    // The renter marks the bill paid, then the owner confirms. paid_by is null when the owner recorded the payment.
+    paidAt: timestamp("paid_at"),
+    paidById: text("paid_by_id").references(() => user.id, { onDelete: "set null" }),
+    paidNote: text("paid_note"),
+    confirmedAt: timestamp("confirmed_at"),
+    // The owner said a payment marked by the renter didn't arrive. Cleared when it's marked paid again.
+    notReceivedAt: timestamp("not_received_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (t) => [

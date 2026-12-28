@@ -4,6 +4,7 @@ import { and, desc, eq, gte, lt } from "drizzle-orm";
 import { db } from "@/db";
 import { application, meterReading, property } from "@/db/schema";
 import { requireOwner } from "@/lib/session";
+import { billCharges } from "@/lib/bill";
 import PrintButton from "@/components/PrintButton";
 import { effectiveTerms, formatPHP2, formatRate, UNIT, UTILITY_LABEL, type Utility } from "@/lib/utilities";
 
@@ -37,8 +38,8 @@ export default async function Statement({ params, searchParams }: {
     if (r) {
       lines.push({
         label: `${UTILITY_LABEL[u]} (sub-meter)`,
-        detail: `${r.previousDate} → ${r.readingDate}: ${r.previousReading} → ${r.reading} = ${r.consumption} ${UNIT[u]} × ${formatRate(r.ratePhp ?? 0)}${terms.minimumPhp && r.amountPhp === terms.minimumPhp ? " (minimum charge)" : ""}`,
-        amount: r.amountPhp!,
+        detail: `${r.previousDate} → ${r.readingDate}: ${r.previousReading} → ${r.reading} = ${r.consumption} ${UNIT[u]} × ${formatRate(r.ratePhp ?? 0)}${terms.minimumPhp && r.amountPhp === terms.minimumPhp ? " (minimum charge)" : ""}${billCharges(r) !== r.amountPhp ? ` = ${formatPHP2(r.amountPhp!)}, plus ${formatPHP2(billCharges(r) - r.amountPhp!)} in service charges and VAT` : ""}`,
+        amount: billCharges(r),
       });
     } else if (terms.billing === "fixed" && terms.fixedPhp != null) {
       lines.push({ label: `${UTILITY_LABEL[u]} (fixed)`, detail: "Monthly fee", amount: terms.fixedPhp });

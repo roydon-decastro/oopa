@@ -16,5 +16,5 @@ export const PROVINCES = [
 ];
 
 export const STATUS_LABEL: Record<string, string> = {
-  draft: "Draft", active: "Published", rented: "Rented", archived: "Archived",
+  draft: "Draft", active: "Published", rented: "Occupied", archived: "Archived",
 };

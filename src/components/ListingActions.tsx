@@ -26,9 +26,10 @@ export default function ListingActions({ id, status, beds, bnb = false, vacantFr
   const toggles: [Status, string][] =
     beds && (status === "active" || status === "rented") ? [["draft", "Unpublish"]]
     : bnb && status === "active" ? [["draft", "Unpublish"]]
-    : status === "active" ? [["rented", "Mark rented"], ["draft", "Unpublish"]]
+    : status === "active" ? [["rented", "Mark occupied"], ["draft", "Unpublish"]]
     : status === "rented" ? [["active", "Relist"], ["archived", "Archive"]]
-    : [["active", "Publish"]];
+    : beds || bnb ? [["active", "Publish"]]
+    : [["active", "Publish"], ["rented", "Mark occupied"]];
 
   return (
     <div className={`flex flex-wrap gap-2 text-sm sm:max-w-xs sm:justify-end lg:max-w-md ${pending ? "opacity-50" : ""}`}>

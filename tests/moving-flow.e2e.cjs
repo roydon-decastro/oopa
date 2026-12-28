@@ -91,7 +91,17 @@ const day = (n) => new Date(Date.now() + 8 * 36e5 + n * 864e5).toISOString().sli
   await o.getByLabel(/Electricity reading/).fill('900'); await send.click(); await o.locator('text=900 is lower than the previous reading (1000)').waitFor();
   await o.getByLabel(/Electricity reading/).fill('1050'); await o.getByLabel(/Water reading/).fill('200.5');
   await shot(o, 'move-in-form');
-  await send.click(); await o.waitForURL('**/checklist/move-in?saved=sent');
+  // A checklist is often sent after the contract took the unit off the site
+  const o3 = await o.context().newPage(); const row = o3.locator('li', { has: o3.locator(`a:has-text("${title}")`) });
+  await o3.goto(base + '/dashboard'); await row.locator('button:has-text("Unpublish")').click(); await row.locator('span:text-is("Draft")').waitFor();
+  // The button works straight from a draft too; undo it
+  await row.locator('button:has-text("Mark occupied")').click(); await row.locator('span:text-is("Occupied")').waitFor();
+  await row.locator('button:has-text("Relist")').click(); await row.locator('button:has-text("Unpublish")').click(); await row.locator('span:text-is("Draft")').waitFor();
+  await send.click(); await o.waitForURL('**/checklist/move-in?saved=sent&unit=occupied');
+  assert((await text(o)).includes('The unit is now marked occupied.'), 'says so');
+  await o3.goto(base + '/dashboard'); await row.locator('span:text-is("Occupied")').waitFor();
+  // Relisted by the owner: later edits to the checklist leave it alone
+  await row.locator('button:has-text("Relist")').click(); await row.locator('span:text-is("Published")').waitFor();
   assert((await text(o)).includes('1 of ') && (await text(o)).includes('is broken or missing: Sink and faucet (Kitchen)'), 'summary names what is broken');
   await o.goto(bills); let t = await text(o);
   assert(t.includes('1,050') && !t.includes('₱600.00'), 'starting reading saved without charging earlier usage');
@@ -106,6 +116,7 @@ const day = (n) => new Date(Date.now() + 8 * 36e5 + n * 864e5).toISOString().sli
   await o.goto(base + '/dashboard/applications'); assert((await text(o)).includes('Move-in checklist · renter disagrees'), 'owner sees the answer');
   await o.goto(url('checklist/move-in/edit')); assert((await text(o)).includes('The bathroom door does not lock.'), 'comment shown while editing');
   await pick(o, 'Door and lock', 'Bathroom', 'Broken'); await o.click('button:has-text("Save and send changes")'); await o.waitForURL('**/checklist/move-in?saved=updated');
+  await o3.goto(base + '/dashboard'); assert(await row.locator('span:text-is("Published")').count() === 1, 'edits do not change the status'); await o3.close();
   await r.click('button:has-text("I confirm this checklist")'); await r.locator('text=just changed this checklist').waitFor();
   await r.reload(); await r.click('button:has-text("I confirm this checklist")'); await r.locator('text=You confirmed this checklist').waitFor();
   log('renter commented, then confirmed the corrected checklist');

@@ -72,7 +72,7 @@ export default async function EditChecklist({ params }: { params: Promise<{ id: 
       <p className="mt-1 text-slate-600">{t.renter.name} · {t.property.title}</p>
       <p className="mt-3 text-sm text-slate-600">
         {kind === "move_in"
-          ? "Walk through the unit with the renter and mark what works and what doesn't. Photos help if there's a question about the deposit later."
+          ? "Walk through the unit with the renter and mark what works and what doesn't. Photos help if there's a question about the deposit later." + (row?.sentAt || t.property.bedsTotal != null || t.property.status === "rented" ? "" : " Sending it also marks the unit occupied.")
           : moveIn ? "Walk through the unit with the renter. Each item shows how it was at move-in, so you can see what changed."
           : "Walk through the unit with the renter. There's no move-in checklist to compare with."}
       </p>

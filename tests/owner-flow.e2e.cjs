@@ -62,8 +62,8 @@ const { chromium } = require('playwright');
   // Mark first rented
   await p.goto(base + '/dashboard');
   const firstRow = p.locator('li', { hasText: 'BGC' });
-  await firstRow.locator('button:has-text("Mark rented")').click();
-  await firstRow.locator('text=Rented').waitFor();
+  await firstRow.locator('button:has-text("Mark occupied")').click();
+  await firstRow.locator('span:text-is("Occupied")').waitFor();
   log('rented ok');
   // Edit: remove a photo, add one
   await firstRow.locator('text=Edit').click();
@@ -76,7 +76,7 @@ const { chromium } = require('playwright');
   await p.fill('input[name=monthlyRentPhp]', '33000');
   await p.click('button:has-text("Save changes")');
   await p.waitForURL('**/dashboard?saved=updated');
-  log('edit ok, still rented:', await p.locator('li', { hasText: 'BGC' }).locator('text=Rented').count());
+  log('edit ok, still rented:', await p.locator('li', { hasText: 'BGC' }).locator('span:text-is("Occupied")').count());
   await p.screenshot({ path: '/var/tmp/shots/4-dashboard.png', fullPage: true });
   // Renter cannot access dashboard
   const r = await b.newPage();

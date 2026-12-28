@@ -1,11 +1,11 @@
 "use server";
 
-import { and, eq, inArray, isNull, or, notInArray } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne, or, notInArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { db } from "@/db";
-import { inspection, inspectionPhoto, meterReading } from "@/db/schema";
+import { inspection, inspectionPhoto, meterReading, property } from "@/db/schema";
 import { isUuid } from "@/lib/booking";
 import { sendEmail } from "@/lib/email";
 import {
@@ -154,6 +154,21 @@ export async function saveChecklist(applicationId: string, kind: InspectionKind,
   if (t.property.buildingId) revalidatePath(`/dashboard/buildings/${t.property.buildingId}/meters`);
   if (!sending) return { saved: true };
 
+  // The renter is moving in, so a whole unit is now occupied and off the site. Per-bed rooms count the bed at approval.
+  // Not when they've already moved out again and the owner is only completing the records.
+  let occupied = false;
+  if (kind === "move_in" && !wasSent && !t.move_out?.sentAt) {
+    const done = await db.update(property).set({ status: "rented", vacantFrom: null }).where(and(
+      eq(property.id, t.property.id), isNull(property.bedsTotal), ne(property.type, "bnb"), ne(property.status, "rented"),
+    )).returning({ id: property.id });
+    occupied = done.length > 0;
+    if (occupied) {
+      revalidatePath("/listings");
+      revalidatePath(`/listings/${t.property.id}`);
+      if (t.property.buildingId) for (const p of ["/dashboard/buildings", "/buildings"]) revalidatePath(`${p}/${t.property.buildingId}`);
+    }
+  }
+
   const what = KIND_LABEL[kind].toLowerCase();
   const money = settle(d.items, d.settlement);
   const flagged = d.items.filter((i) => (kind === "move_out" ? isWorse(before.get(i.key) ?? "good", i.condition) : i.condition !== "good"));
@@ -169,7 +184,7 @@ export async function saveChecklist(applicationId: string, kind: InspectionKind,
     ],
     cta: { label: "Open the checklist", path: checklistPath(applicationId, kind) },
   }));
-  redirect(`${checklistPath(applicationId, kind)}?saved=${wasSent ? "updated" : "sent"}${skipped ? "&reading=skipped" : ""}`);
+  redirect(`${checklistPath(applicationId, kind)}?saved=${wasSent ? "updated" : "sent"}${skipped ? "&reading=skipped" : ""}${occupied ? "&unit=occupied" : ""}`);
 }
 
 /** The renter confirms a checklist, or says what's different. `version` is the sentAt they were looking at. */

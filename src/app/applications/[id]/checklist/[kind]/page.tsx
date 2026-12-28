@@ -29,10 +29,10 @@ function Photos({ urls, label }: { urls: string[]; label: string }) {
 }
 
 export default async function ChecklistPage({ params, searchParams }: {
-  params: Promise<{ id: string; kind: string }>; searchParams: Promise<{ saved?: string; reading?: string }>;
+  params: Promise<{ id: string; kind: string }>; searchParams: Promise<{ saved?: string; reading?: string; unit?: string }>;
 }) {
   const { id, kind: slug } = await params;
-  const { saved, reading } = await searchParams;
+  const { saved, reading, unit } = await searchParams;
   const { user } = await requireUser(`/applications/${id}/checklist/${slug}`);
   // Only this renter and the unit's owner, and the renter only once it's sent.
   const kind = kindOf(slug);
@@ -69,7 +69,7 @@ export default async function ChecklistPage({ params, searchParams }: {
           <PrintButton />
         </div>
       </div>
-      {t.isOwner && saved && <p className="mb-6 rounded-md bg-emerald-50 px-4 py-3 text-sm text-emerald-800 print:hidden">{saved === "updated" ? "Changes saved." : "Sent."} We emailed {t.renter.name} to check and confirm it.</p>}
+      {t.isOwner && saved && <p className="mb-6 rounded-md bg-emerald-50 px-4 py-3 text-sm text-emerald-800 print:hidden">{saved === "updated" ? "Changes saved." : "Sent."} We emailed {t.renter.name} to check and confirm it.{unit === "occupied" && " The unit is now marked occupied."}</p>}
       {t.isOwner && reading && <p className="mb-6 rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-900 print:hidden">Utility bills already has a later meter reading, so the reading here is only kept on this checklist.</p>}
 
       <div className="mb-8 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm print:hidden">

@@ -184,7 +184,7 @@ export async function setStatus(id: string, status: "draft" | "active" | "rented
   // A bed and breakfast is never "rented": its calendar shows which nights are taken.
   if (row.type === "bnb" && status === "rented") return;
   if (row.bedsTotal != null) {
-    // Per-bed rooms: "Mark rented" fills every bed; relisting a full room frees them all.
+    // Per-bed rooms: "Mark full" fills every bed; relisting a full room frees them all.
     const bedsTaken = status === "rented" ? row.bedsTotal
       : status === "active" && row.bedsTaken >= row.bedsTotal ? 0 : row.bedsTaken;
     await db.update(property).set({ bedsTaken, status: statusForBeds(status, { bedsTotal: row.bedsTotal, bedsTaken }), vacantFrom: null })

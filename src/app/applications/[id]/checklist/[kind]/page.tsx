@@ -107,7 +107,7 @@ export default async function ChecklistPage({ params, searchParams }: {
 
         {byRoom(items).map(([room, list]) => (
           <section key={room} className="mt-6">
-            <h2 className="text-lg font-semibold">{room}</h2>
+            <h2 className="break-after-avoid text-lg font-semibold">{room}</h2>
             <table className="mt-2 w-full table-fixed border-collapse text-left text-sm">
               <thead><tr className="border-b border-slate-300 text-slate-600">
                 <th className="py-2 pr-2 font-medium">Item</th>

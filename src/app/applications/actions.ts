@@ -7,10 +7,9 @@ import { randomBytes } from "node:crypto";
 import { after } from "next/server";
 import { db } from "@/db";
 import { application, leaseApplication, property, user as userTable } from "@/db/schema";
-import { LeaseForm, leaseFormFrom, leaseTermsFor } from "@/lib/lease";
+import { checkLease, leaseTermsFor, type LeaseErrors } from "@/lib/lease";
 import { listingForToken } from "@/lib/apply-link";
 import { isFull, statusForBeds } from "@/lib/dorm";
-import { shortDate } from "@/lib/stay";
 import { opensOn } from "@/lib/visibility";
 import { sendEmail } from "@/lib/email";
 import { requireOwner, requireUser } from "@/lib/session";
@@ -82,7 +81,8 @@ export async function getApplyLink(propertyId: string, reset = false): Promise<s
   return `/apply/${token}`;
 }
 
-export type LeaseState = { error?: string } | undefined;
+/** `error` is about the whole application, `errors` about single answers. */
+export type LeaseState = { error?: string; errors?: LeaseErrors } | undefined;
 
 /** A renter's lease application, sent through the owner's private link. */
 export async function submitLease(token: string, _prev: LeaseState, formData: FormData): Promise<LeaseState> {
@@ -95,21 +95,11 @@ export async function submitLease(token: string, _prev: LeaseState, formData: Fo
   });
   if (existing && existing.status !== "withdrawn") return { error: "You've already sent a lease application for this place." };
 
-  const parsed = LeaseForm.safeParse(leaseFormFrom(formData));
-  if (!parsed.success) return { error: parsed.error.issues[0].message };
-  const d = parsed.data;
-  const opens = opensOn(p);
-  if (opens && d.leaseStart < opens) return { error: `This place is available from ${shortDate(opens)}. Choose that date or later to start your lease.` };
   const terms = leaseTermsFor(p, p.building);
+  const checked = checkLease(formData, { opensOn: opensOn(p), maxOccupants: terms.maxOccupants });
+  if ("errors" in checked) return { errors: checked.errors };
+  const { data: d, signedName } = checked;
   const occupants = 1 + d.otherTenants.length;
-  if (terms.maxOccupants && occupants > terms.maxOccupants) {
-    return { error: `This place allows up to ${terms.maxOccupants} tenants in total, including kids.` };
-  }
-  if (formData.get("agree") !== "on") return { error: "Tick the box to confirm your answers and agree to the covenants." };
-  const signedName = String(formData.get("signedName") ?? "").trim();
-  if (signedName.toLowerCase() !== d.fullName.toLowerCase()) {
-    return { error: "To sign, type your full name exactly as you wrote it for the primary tenant." };
-  }
 
   const values = {
     status: "submitted" as const, moveInDate: d.leaseStart, occupants, employment: d.employerName,

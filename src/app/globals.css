@@ -8,6 +8,9 @@ body {
   .input {
     @apply w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600;
   }
+  .input[aria-invalid="true"] {
+    @apply border-red-600 bg-red-50 ring-1 ring-red-600;
+  }
   .label {
     @apply mb-1 block text-sm font-medium text-slate-700;
   }

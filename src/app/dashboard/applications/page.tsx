@@ -4,6 +4,8 @@ import { db } from "@/db";
 import { application, property } from "@/db/schema";
 import { requireOwner } from "@/lib/session";
 import { formatPHP } from "@/lib/format";
+import { shortDate } from "@/lib/stay";
+import { KIND_LABEL, checklistPath, inspectionStatus, waitingFor } from "@/lib/inspection";
 import { APP_STATUS } from "@/lib/status";
 import DecisionButtons from "@/components/DecisionButtons";
 
@@ -24,6 +26,8 @@ export default async function OwnerApplications({ searchParams }: { searchParams
           renter: { columns: { name: true, email: true, phone: true } },
           lease: { columns: { submittedAt: true } },
           contract: { columns: { sentAt: true, reviewedAt: true } },
+          inspections: { columns: { kind: true, sentAt: true, confirmedAt: true, renterNote: true } },
+          moveOut: true,
         },
       })
     : [];
@@ -42,6 +46,9 @@ export default async function OwnerApplications({ searchParams }: { searchParams
         <ul className="mt-8 space-y-4">
           {apps.map((a) => {
             const ratio = a.monthlyIncomePhp ? a.monthlyIncomePhp / a.property.monthlyRentPhp : null;
+            const [moveIn, moveOut] = (["move_in", "move_out"] as const).map((k) => inspectionStatus(a.inspections.find((i) => i.kind === k)));
+            const leaving = a.moveOut && !a.moveOut.cancelledAt ? a.moveOut : null;
+            const inspected = moveOut && moveOut !== "draft";
             return (
               <li key={a.id} className="rounded-xl border border-slate-200 p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -65,6 +72,14 @@ export default async function OwnerApplications({ searchParams }: { searchParams
                   ) : (
                     <Link href={`/applications/${a.id}/contract/edit`} className="btn px-3 py-1.5 text-sm">📝 Prepare contract</Link>
                   ))}
+                  {a.status === "approved" && (
+                    <>
+                      <Link href={checklistPath(a.id, "move_in")} className="btn-outline px-3 py-1.5 text-sm">📋 {KIND_LABEL.move_in}{moveIn && ` · ${moveIn}`}</Link>
+                      <Link href={inspected ? checklistPath(a.id, "move_out") : `/applications/${a.id}/move-out`} className={`${leaving && !inspected && waitingFor(leaving) === "owner" ? "btn" : "btn-outline"} px-3 py-1.5 text-sm`}>
+                        📦 {inspected ? `${KIND_LABEL.move_out} · ${moveOut}` : `Move-out${leaving ? ` · ${shortDate(leaving.moveOutDate)}` : ""}`}
+                      </Link>
+                    </>
+                  )}
                 </div>
                 <dl className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
                   <div><dt className="text-slate-500">Move-in</dt><dd>{a.moveInDate ? new Date(a.moveInDate).toLocaleDateString("en-PH", { dateStyle: "medium" }) : "—"}</dd></div>

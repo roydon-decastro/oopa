@@ -1,12 +1,12 @@
 "use server";
 
-import { and, desc, eq, inArray, lt, gt } from "drizzle-orm";
+import { and, eq, inArray, gt } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
 import { meterReading, property } from "@/db/schema";
 import { requireOwner } from "@/lib/session";
-import { charge, effectiveTerms } from "@/lib/utilities";
+import { nextReading } from "@/lib/readings";
 
 export type ReadingsState = { error?: string; saved?: number } | undefined;
 
@@ -39,26 +39,10 @@ export async function saveReadings(propertyIds: string[], _prev: ReadingsState, 
     const label = u.unitLabel ? `Unit ${u.unitLabel}` : u.title;
     if (!Number.isFinite(reading) || reading < 0) return { error: `${label}: enter a valid meter reading.` };
 
-    const later = await db.query.meterReading.findFirst({
-      where: and(eq(meterReading.propertyId, u.id), eq(meterReading.utility, utility), gt(meterReading.readingDate, readingDate)),
-    });
-    if (later) return { error: `${label}: there's already a later reading (${later.readingDate}). Delete it first to enter an older one.` };
-
-    const prev = await db.query.meterReading.findFirst({
-      where: and(eq(meterReading.propertyId, u.id), eq(meterReading.utility, utility), lt(meterReading.readingDate, readingDate)),
-      orderBy: desc(meterReading.readingDate),
-    });
-    if (prev && reading < prev.reading) {
-      return { error: `${label}: ${reading} is lower than the previous reading (${prev.reading}). Check the meter, or delete the previous reading if the meter was replaced.` };
-    }
-    const terms = effectiveTerms(u, u.building, utility);
-    const consumption = prev ? Math.round((reading - prev.reading) * 100) / 100 : null;
-    const amountPhp = consumption != null ? charge(consumption, terms) : null;
-    const values = {
-      propertyId: u.id, utility, readingDate, reading,
-      previousReading: prev?.reading ?? null, previousDate: prev?.readingDate ?? null,
-      consumption, ratePhp: terms.ratePhp, amountPhp,
-    };
+    const next = await nextReading(u, utility, readingDate, reading);
+    if (next.later) return { error: `${label}: there's already a later reading (${next.later}). Delete it first to enter an older one.` };
+    if (!next.values) return { error: `${label}: ${next.error}` };
+    const { values } = next;
     await db.insert(meterReading).values(values)
       .onConflictDoUpdate({ target: [meterReading.propertyId, meterReading.utility, meterReading.readingDate], set: values });
     saved++;

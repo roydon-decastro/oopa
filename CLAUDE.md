@@ -10,7 +10,7 @@ Keep the app portable, and tell the owner about anything that would make that mo
 - Photos: `src/lib/storage.ts` uses Vercel Blob when `BLOB_READ_WRITE_TOKEN` is set, else the local `.uploads/` folder.
   On the VPS, move photos to S3-compatible storage (e.g. Cloudflare R2) and copy the existing Blob photos with a
   one-time script that also rewrites the photo URLs in the database
-  (`property_photo.url`, `building_photo.url`, and the `photos` arrays on `issue` and `issue_message`).
+  (`property_photo.url`, `building_photo.url`, `inspection_photo.url`, and the `photos` arrays on `issue` and `issue_message`).
 - Database: Neon over HTTP when `DATABASE_URL` contains `neon.tech`, plain node-postgres otherwise (`src/db/index.ts`).
 - The `booking` table needs the Postgres extension `btree_gist` (standard `postgresql-contrib`; `CREATE EXTENSION` is in migration 0010).
 - Environment variables must be copied to the VPS unchanged; `BETTER_AUTH_SECRET` especially, or every session ends.

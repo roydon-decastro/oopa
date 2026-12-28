@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { and, asc, count, desc, eq, gte, isNull, ne } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, isNotNull, isNull, ne, notExists } from "drizzle-orm";
 import { db } from "@/db";
-import { booking, building, buildingPhoto, issue, property, propertyPhoto } from "@/db/schema";
+import { application, booking, building, buildingPhoto, inspection, issue, moveOut, property, propertyPhoto, user as userTable } from "@/db/schema";
 import { requireOwner } from "@/lib/session";
 import { savePhone } from "./actions";
 import { priceLabel } from "@/lib/format";
 import { isPosted } from "@/lib/visibility";
+import { slotLabel, waitingFor } from "@/lib/inspection";
 import { isBnb, shortDate, todayPH } from "@/lib/stay";
 import { isCommercial } from "@/lib/units";
 import { STATUS_LABEL } from "@/lib/ph";
@@ -51,6 +52,13 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const newIssues = issues.filter((i) => i.status === "open").length;
   const urgentIssues = issues.filter((i) => i.urgent).length;
 
+  // Renters who are leaving and whose move-out checklist hasn't been sent yet.
+  const leaving = await db.select({ move: moveOut, title: property.title, renter: userTable.name }).from(moveOut)
+    .innerJoin(application, eq(application.id, moveOut.applicationId)).innerJoin(property, eq(property.id, application.propertyId)).innerJoin(userTable, eq(userTable.id, application.renterId))
+    .where(and(eq(property.ownerId, user.id), eq(application.status, "approved"), isNull(moveOut.cancelledAt), notExists(
+      db.select({ id: inspection.id }).from(inspection).where(and(eq(inspection.applicationId, application.id), eq(inspection.kind, "move_out"), isNotNull(inspection.sentAt))),
+    ))).orderBy(asc(moveOut.moveOutDate));
+
   return (
     <main className="mx-auto max-w-5xl px-4 py-10">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -87,6 +95,17 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           {newIssues > 0 ? `${newIssues} new issue${newIssues === 1 ? "" : "s"} from your renters` : `${urgentIssues} urgent issue${urgentIssues === 1 ? "" : "s"} not resolved yet`}
           {newIssues > 0 && urgentIssues > 0 && ` · ${urgentIssues} urgent`}. <Link href="/dashboard/issues" className="font-medium underline">See issues</Link>
         </p>
+      )}
+
+      {leaving.length > 0 && (
+        <ul className="mt-6 space-y-1 rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          {leaving.map(({ move, title, renter }) => (
+            <li key={move.id}>
+              {renter} is moving out of {title} on {shortDate(move.moveOutDate)}. {move.agreedAt ? `Inspection: ${slotLabel(move)}. ` : ""}
+              <Link href={`/applications/${move.applicationId}/move-out`} className="font-medium underline">{waitingFor(move) === "owner" ? "Answer about the inspection" : "View"}</Link>
+            </li>
+          ))}
+        </ul>
       )}
 
       {buildings.length > 0 && (

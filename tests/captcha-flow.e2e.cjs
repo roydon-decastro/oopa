@@ -60,7 +60,7 @@ const fakeWidget = (token) => `window.turnstile = {
   await login.goto(base + '/login');
   await login.fill('#email', `capgood-token${stamp}@example.com`); await login.fill('#password', 'password123');
   await login.click('main form button:has-text("Log in")');
-  await login.waitForURL('**/dashboard**').catch(() => {});
+  await login.waitForURL('**/listings').catch(() => {});
   assert(!login.url().includes('/login'), 'login works without captcha');
   log('ALL CAPTCHA CHECKS PASSED');
   await b.close();

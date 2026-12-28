@@ -3,14 +3,17 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { addChecklistPhoto, saveChecklist } from "@/app/applications/checklist-actions";
 import {
-  CONDITIONS, MAX_ITEM_PHOTOS, METER_KEY, byRoom, isWorse,
-  type Condition, type InspectionItem, type InspectionKind,
+  CONDITIONS, MAX_ITEM_PHOTOS, METER_KEY, byRoom, isChargeable, isWorse, settle,
+  type Condition, type InspectionItem, type InspectionKind, type SettlementData,
 } from "@/lib/inspection";
 import { shrinkPhoto } from "@/lib/shrink-photo";
-import { UNIT, UTILITY_LABEL, type Utility } from "@/lib/utilities";
+import { UNIT, UTILITY_LABEL, charge, formatPHP2, type Utility } from "@/lib/utilities";
 
 type Photo = { id: string; itemKey: string; url: string };
-export type MeterInfo = { meterNo: string | null; metered: boolean; hint: string | null; reading: number | null };
+export type MeterInfo = { meterNo: string | null; metered: boolean; hint: string | null; reading: number | null;
+  /** What the final bill counts from, for sub-metered units. */
+  bill: { from: number; ratePhp: number | null; minimumPhp: number | null } | null;
+};
 
 type Props = {
   applicationId: string;
@@ -24,6 +27,7 @@ type Props = {
   photos: Photo[];
   meters: Record<Utility, MeterInfo>;
   /** Move-out only: how each item was when the renter moved in. */
+  settlement: SettlementData | null;
   before: Record<string, { condition: Condition | ""; note: string }>;
 };
 
@@ -41,6 +45,9 @@ export default function ChecklistForm(p: Props) {
   const [date, setDate] = useState(p.inspectedOn);
   const [readings, setReadings] = useState({ electricity: String(p.meters.electricity.reading ?? ""), water: String(p.meters.water.reading ?? "") });
   const [notes, setNotes] = useState(p.notes);
+  const [deposit, setDeposit] = useState(String(p.settlement?.depositPhp ?? ""));
+  const [deductions, setDeductions] = useState((p.settlement?.deductions ?? []).map((d, id) => ({ id, label: d.label, amount: String(d.amountPhp) })));
+  const nextId = useRef(deductions.length);
   const [newRoom, setNewRoom] = useState("");
   const [uploading, setUploading] = useState(0);
   const [message, setMessage] = useState<{ error?: string; saved?: boolean }>({});
@@ -61,7 +68,7 @@ export default function ChecklistForm(p: Props) {
     if (!room.trim() || !name.trim()) return;
     touched();
     setItems((l) => {
-      const item: InspectionItem = { key: `own-${crypto.randomUUID()}`, room: room.trim(), name: name.trim(), condition: "", note: "" };
+      const item: InspectionItem = { key: `own-${crypto.randomUUID()}`, room: room.trim(), name: name.trim(), condition: "", note: "", costPhp: null };
       const last = l.map((i) => i.room).lastIndexOf(item.room);
       return last < 0 ? [...l, item] : [...l.slice(0, last + 1), item, ...l.slice(last + 1)];
     });
@@ -91,14 +98,29 @@ export default function ChecklistForm(p: Props) {
     if (error) setMessage({ error });
   }
 
+  const num = (s: string) => (s.trim() === "" ? null : Number(s));
+  const chargeable = (i: InspectionItem) => p.kind === "move_out" && isChargeable(p.before[i.key]?.condition, i.condition);
+  const setDeduction = (id: number, patch: { label?: string; amount?: string }) => { touched(); setDeductions((l) => l.map((d) => (d.id === id ? { ...d, ...patch } : d))); };
+  const addDeduction = (label: string, amount = "") => { touched(); setDeductions((l) => [...l, { id: nextId.current++, label, amount }]); };
+  const addBill = (u: Utility) => {
+    const { bill } = p.meters[u];
+    const used = bill && readings[u].trim() !== "" ? Math.round((Number(readings[u]) - bill.from) * 100) / 100 : -1;
+    addDeduction(`Final ${u} bill`, bill && used >= 0 ? String(charge(used, bill) ?? "") : "");
+  };
+  const money = settle(items.map((i) => ({ ...i, costPhp: chargeable(i) ? i.costPhp : null })), {
+    depositPhp: num(deposit), deductions: deductions.map((d) => ({ label: d.label, amountPhp: num(d.amount) ?? 0 })),
+  });
+
   const save = (send: boolean) => start(async () => {
     setMessage({});
-    const num = (s: string) => (s.trim() === "" ? null : Number(s));
+    const rows = deductions.filter((d) => d.label.trim() || d.amount.trim());
+    if (rows.some((d) => !d.amount.trim())) return setMessage({ error: "Enter an amount for each deduction, or remove it." });
+    const settlement = p.settlement && { depositPhp: num(deposit), deductions: rows.map((d) => ({ label: d.label, amountPhp: Number(d.amount) })) };
     const wasDirty = dirty.current;
     dirty.current = false; // sending leaves this page
     try {
       const res = await saveChecklist(p.applicationId, p.kind, {
-        inspectedOn: date, electricity: num(readings.electricity), water: num(readings.water), notes, items,
+        inspectedOn: date, electricity: num(readings.electricity), water: num(readings.water), notes, items, settlement,
       }, removed, send);
       if (res?.error) dirty.current = wasDirty;
       setMessage(res ?? {});
@@ -192,6 +214,10 @@ export default function ChecklistForm(p: Props) {
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                     <input className="input text-sm" aria-label={`Note on ${i.name}, ${room}`} maxLength={500} value={i.note} onChange={(e) => change(i.key, { note: e.target.value })}
                       placeholder={i.condition === "" || i.condition === "good" ? "Note (optional)" : "What's wrong with it?"} />
+                    {chargeable(i) && (
+                      <input className="input text-sm sm:w-40 sm:shrink-0" type="number" min={0} step="0.01" inputMode="decimal" placeholder="Repair cost ₱"
+                        aria-label={`Repair cost of ${i.name}, ${room}`} value={i.costPhp ?? ""} onChange={(e) => change(i.key, { costPhp: num(e.target.value) })} />
+                    )}
                     <div className="shrink-0">{photoStrip(i.key, `${i.name}, ${room}`)}</div>
                   </div>
                 </li>
@@ -207,6 +233,40 @@ export default function ChecklistForm(p: Props) {
           <input className="input" maxLength={60} placeholder="e.g. Balcony" value={newRoom} onChange={(e) => setNewRoom(e.target.value)} /></label>
         {newRoom.trim() && <AddItem room={newRoom.trim()} onAdd={(name) => { add(newRoom, name); setNewRoom(""); }} />}
       </div>
+
+      {p.settlement && (
+        <section className="rounded-xl border border-slate-200 p-5">
+          <h2 className="text-xl font-semibold">Deposit</h2>
+          <p className="mt-1 text-sm text-slate-600">Enter repair costs on the items above that got worse. Leave normal wear without a cost. Add anything else that&apos;s unpaid here.</p>
+          <label className="mt-4 block max-w-56"><span className="label">Deposit you&apos;re holding (₱)</span>
+            <input className="input" type="number" min={0} step="0.01" inputMode="decimal" value={deposit} onChange={(e) => { touched(); setDeposit(e.target.value); }} /></label>
+          <p className="mt-1 text-xs text-slate-500">Filled in from the lease. Change it if the renter paid a different amount, or clear it if there was none.</p>
+
+          <p className="mt-5 font-medium">Other deductions</p>
+          <ul className="mt-2 space-y-2">
+            {deductions.map((d, n) => (
+              <li key={d.id} className="flex items-center gap-2">
+                <input className="input min-w-0 text-sm" aria-label={`Deduction ${n + 1}`} placeholder="What it's for" maxLength={80} value={d.label} onChange={(e) => setDeduction(d.id, { label: e.target.value })} />
+                <input className="input w-32 shrink-0 text-sm" aria-label={`Amount of deduction ${n + 1}`} type="number" min={0} step="0.01" inputMode="decimal" placeholder="₱" value={d.amount} onChange={(e) => setDeduction(d.id, { amount: e.target.value })} />
+                <button type="button" aria-label={`Remove deduction ${n + 1}`} className="px-2 py-1.5 text-slate-500 hover:text-red-700" onClick={() => { touched(); setDeductions((l) => l.filter((x) => x.id !== d.id)); }}>✕</button>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-3 flex flex-wrap gap-2 text-sm">
+            <button type="button" className="btn-outline px-3 py-1.5" onClick={() => addDeduction("Unpaid rent")}>+ Unpaid rent</button>
+            <button type="button" className="btn-outline px-3 py-1.5" onClick={() => addBill("electricity")}>+ Electricity bill</button>
+            <button type="button" className="btn-outline px-3 py-1.5" onClick={() => addBill("water")}>+ Water bill</button>
+            <button type="button" className="btn-outline px-3 py-1.5" onClick={() => addDeduction("Cleaning")}>+ Cleaning</button>
+            <button type="button" className="btn-outline px-3 py-1.5" onClick={() => addDeduction("")}>+ Something else</button>
+          </div>
+
+          <dl className="mt-5 space-y-1 border-t border-slate-200 pt-4" aria-live="polite">
+            <div className="flex justify-between gap-3 text-sm"><dt>Total deductions</dt><dd>{formatPHP2(money.totalPhp)}</dd></div>
+            {money.depositPhp != null && <div className="flex justify-between gap-3 text-lg font-bold"><dt>To return to {p.renter}</dt><dd>{formatPHP2(money.returnPhp)}</dd></div>}
+            {money.depositPhp != null && money.owedPhp > 0 && <div className="flex justify-between gap-3 font-medium text-red-700"><dt>Still owed by {p.renter}</dt><dd>{formatPHP2(money.owedPhp)}</dd></div>}
+          </dl>
+        </section>
+      )}
 
       <label className="block"><span className="label">Other notes</span>
         <textarea className="input" rows={4} maxLength={3000} value={notes} onChange={(e) => { touched(); setNotes(e.target.value); }}

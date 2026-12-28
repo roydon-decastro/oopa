@@ -27,6 +27,7 @@ export const isWorse = (before: Condition | "" | undefined, now: Condition | "")
 export const MAX_ITEMS = 200;
 export const MAX_ITEM_PHOTOS = 5;
 
+const pesos = (what: string) => z.number({ message: `Enter a valid ${what}.` }).min(0, `The ${what} can't be negative.`).max(10_000_000, `That ${what} is too high.`);
 const ItemKey = z.string().regex(/^[a-z0-9-]{1,60}$/);
 const Item = z.object({
   key: ItemKey,
@@ -35,6 +36,8 @@ const Item = z.object({
   /** Empty while the owner hasn't checked it yet. */
   condition: z.enum(["", "good", "worn", "broken", "missing"]),
   note: z.string().trim().max(500, "Keep each note under 500 characters."),
+  /** Move-out only: the repair or replacement cost taken from the deposit. */
+  costPhp: pesos("repair cost").nullable().default(null),
 });
 export type InspectionItem = z.infer<typeof Item>;
 const Items = z.array(Item).max(MAX_ITEMS, `A checklist can have up to ${MAX_ITEMS} items.`)
@@ -42,12 +45,39 @@ const Items = z.array(Item).max(MAX_ITEMS, `A checklist can have up to ${MAX_ITE
 
 const reading = z.number({ message: "Enter a valid meter reading." }).min(0, "A meter reading can't be negative.").max(9_999_999_999, "That meter reading is too high.").nullable();
 
+const Settlement = z.object({
+  /** The deposit the owner holds. Null leaves it out, e.g. when none was paid. */
+  depositPhp: pesos("deposit").nullable(),
+  deductions: z.array(z.object({
+    label: z.string().trim().min(1, "Say what each deduction is for.").max(80, "Keep each deduction's name under 80 characters."),
+    amountPhp: pesos("deduction amount"),
+  })).max(30, "You can add up to 30 deductions."),
+});
+export type SettlementData = z.infer<typeof Settlement>;
+export const settlementOf = (row: { settlement: unknown } | null | undefined): SettlementData | null => Settlement.safeParse(row?.settlement).data ?? null;
+
+/** A repair can be charged when the item isn't in good condition and it wasn't already like that at move-in. */
+export const isChargeable = (before: Condition | "" | undefined, now: Condition | "") => !!now && now !== "good" && (!before || isWorse(before, now));
+
+/** What is taken from the deposit, and what's left to return (or still owed, when the deposit doesn't cover it). */
+export function settle(items: Pick<InspectionItem, "name" | "room" | "costPhp">[], s: SettlementData | null) {
+  const lines = [
+    ...items.filter((i) => i.costPhp).map((i) => ({ label: `${i.name} (${i.room})`, amountPhp: i.costPhp! })),
+    ...(s?.deductions ?? []).filter((d) => d.amountPhp > 0),
+  ];
+  const totalPhp = Math.round(lines.reduce((n, l) => n + l.amountPhp * 100, 0)) / 100;
+  const depositPhp = s?.depositPhp ?? null;
+  const left = Math.round(((depositPhp ?? 0) - totalPhp) * 100) / 100;
+  return { lines, totalPhp, depositPhp, returnPhp: Math.max(0, left), owedPhp: Math.max(0, -left) };
+}
+
 export const InspectionInput = z.object({
   inspectedOn: z.string().refine(isIsoDate, "Choose the date of the check."),
   electricity: reading,
   water: reading,
   notes: z.string().trim().max(3000, "Keep the notes under 3,000 characters."),
   items: Items.min(1, "Add at least one item."),
+  settlement: Settlement.nullable(),
 });
 export type InspectionInputData = z.infer<typeof InspectionInput>;
 
@@ -66,7 +96,7 @@ type Unit = { type: string; bedrooms: number; bathrooms: number; furnishing: str
 /** The starting list for a unit, from its type, rooms and furnishing. The owner can add and remove items. */
 export function defaultItems(p: Unit): InspectionItem[] {
   const room = (key: string, name: string, items: (string | false)[]): InspectionItem[] =>
-    items.filter((i) => i !== false).map((i) => ({ key: `${key}-${i.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`, room: name, name: i, condition: "", note: "" }));
+    items.filter((i) => i !== false).map((i) => ({ key: `${key}-${i.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`, room: name, name: i, condition: "", note: "", costPhp: null }));
   const many = (n: number, key: string, name: string, items: (string | false)[]) =>
     Array.from({ length: Math.min(n, 10) }, (_, i) => room(`${key}-${i + 1}`, n > 1 ? `${name} ${i + 1}` : name, items)).flat();
   const furnished = p.furnishing === "semi" || p.furnishing === "fully";

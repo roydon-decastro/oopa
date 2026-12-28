@@ -417,6 +417,8 @@ export const inspection = pgTable(
     // InspectionItem[] in src/lib/inspection.ts. Empty until the owner first saves.
     items: jsonb("items").notNull().default([]),
     notes: text("notes").notNull().default(""),
+    // Move-out only: the deposit and what is taken from it (Settlement in src/lib/inspection.ts). Repair costs are on the items.
+    settlement: jsonb("settlement"),
     electricityReading: numeric("electricity_reading", { precision: 12, scale: 2, mode: "number" }),
     waterReading: numeric("water_reading", { precision: 12, scale: 2, mode: "number" }),
     // The rows these readings made in Utility bills, for sub-metered units.

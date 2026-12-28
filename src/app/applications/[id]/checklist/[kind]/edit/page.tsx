@@ -3,13 +3,15 @@ import { notFound, redirect } from "next/navigation";
 import { desc, eq } from "drizzle-orm";
 import ChecklistForm, { type MeterInfo } from "@/components/ChecklistForm";
 import { db } from "@/db";
-import { meterReading } from "@/db/schema";
-import { KIND_LABEL, checklistPath, defaultItems, itemsOf, kindOf } from "@/lib/inspection";
+import { leaseApplication, leaseContract, meterReading } from "@/db/schema";
+import { ContractFields } from "@/lib/contract";
+import type { LeaseTerms } from "@/lib/lease";
+import { KIND_LABEL, checklistPath, defaultItems, itemsOf, kindOf, settlementOf } from "@/lib/inspection";
 import { tenancyFor } from "@/lib/inspection-access";
 import { isMetered } from "@/lib/readings";
 import { requireUser } from "@/lib/session";
 import { shortDate, todayPH } from "@/lib/stay";
-import { UNIT, type Utility } from "@/lib/utilities";
+import { UNIT, effectiveTerms, type Utility } from "@/lib/utilities";
 
 export const metadata = { title: "Fill in a checklist · Oopa", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -27,7 +29,7 @@ export default async function EditChecklist({ params }: { params: Promise<{ id: 
   const before = itemsOf(moveIn);
   const saved = itemsOf(row);
   // A move-out starts from the same list that was checked at move-in.
-  const items = saved.length ? saved : before.length ? before.map((i) => ({ ...i, condition: "" as const, note: "" })) : defaultItems(t.property);
+  const items = saved.length ? saved : before.length ? before.map((i) => ({ ...i, condition: "" as const, note: "", costPhp: null })) : defaultItems(t.property);
 
   const last = await db.query.meterReading.findMany({ where: eq(meterReading.propertyId, t.property.id), orderBy: desc(meterReading.readingDate) });
   const meter = (u: Utility): MeterInfo => {
@@ -35,7 +37,9 @@ export default async function EditChecklist({ params }: { params: Promise<{ id: 
     const own = u === "electricity" ? row?.electricityMeterReadingId : row?.waterMeterReadingId;
     const prev = last.find((r) => r.utility === u && r.id !== own);
     const first = moveIn && (u === "electricity" ? moveIn.electricityReading : moveIn.waterReading);
+    const terms = effectiveTerms(t.property, t.property.building, u);
     return {
+      bill: metered && prev ? { from: prev.reading, ratePhp: terms.ratePhp, minimumPhp: terms.minimumPhp } : null,
       metered, meterNo: u === "electricity" ? t.property.electricMeterNo : t.property.waterMeterNo,
       reading: (u === "electricity" ? row?.electricityReading : row?.waterReading) ?? null,
       hint: [
@@ -45,6 +49,19 @@ export default async function EditChecklist({ params }: { params: Promise<{ id: 
       ].filter(Boolean).join(" · ") || null,
     };
   };
+
+  // The deposit from the contract, else from the terms the renter applied under. The owner can change it.
+  const agreedDeposit = async () => {
+    const [contract, lease] = await Promise.all([
+      db.query.leaseContract.findFirst({ where: eq(leaseContract.applicationId, id), columns: { fields: true } }),
+      db.query.leaseApplication.findFirst({ where: eq(leaseApplication.applicationId, id), columns: { terms: true } }),
+    ]);
+    const f = ContractFields.safeParse(contract?.fields).data;
+    const fromContract = f ? Number(f.rentPhp.replace(/,/g, "")) * Number(f.depositMonths) : 0;
+    const terms = lease?.terms as LeaseTerms | undefined;
+    return fromContract > 0 ? fromContract : terms ? terms.rentPhp * terms.depositMonths || null : null;
+  };
+  const settlement = kind === "move_in" ? null : settlementOf(row) ?? { depositPhp: await agreedDeposit(), deductions: [] };
 
   return (
     <main className="mx-auto max-w-4xl px-4 py-10">
@@ -63,7 +80,7 @@ export default async function EditChecklist({ params }: { params: Promise<{ id: 
         <p className="mt-4 whitespace-pre-line rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-900"><strong>{t.renter.name} says:</strong> {row.renterNote}</p>
       )}
       <ChecklistForm applicationId={id} kind={kind} sent={!!row?.sentAt} renter={t.renter.name} today={todayPH()}
-        inspectedOn={row?.inspectedOn ?? todayPH()} notes={row?.notes ?? ""} items={items}
+        inspectedOn={row?.inspectedOn ?? todayPH()} notes={row?.notes ?? ""} items={items} settlement={settlement}
         photos={(row?.photos ?? []).map((x) => ({ id: x.id, itemKey: x.itemKey, url: x.url }))}
         meters={{ electricity: meter("electricity"), water: meter("water") }}
         before={Object.fromEntries(before.map((i) => [i.key, { condition: i.condition, note: i.note }]))} />

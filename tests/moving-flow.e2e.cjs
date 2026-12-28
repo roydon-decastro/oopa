@@ -151,13 +151,26 @@ const day = (n) => new Date(Date.now() + 8 * 36e5 + n * 864e5).toISOString().sli
   await o.locator('text=worse now').waitFor();
   await pick(o, 'Sink and faucet', 'Kitchen', 'Broken'); await o.click('button:has-text("Mark the rest as good")');
   await o.getByLabel(/Electricity reading/).fill('1200'); await o.getByLabel(/Water reading/).fill('230.5');
+  // Deposit: filled in from the lease; costs only on what got worse, and a bill worked out from the reading
+  const deposit = o.getByLabel(/Deposit you.re holding/); assert(await deposit.inputValue() === '30000', 'deposit from the lease: ' + await deposit.inputValue());
+  assert(await o.getByLabel('Repair cost of Sink and faucet, Kitchen').count() === 0, 'no charge for what was broken at move-in');
+  await o.getByLabel('Repair cost of Walls and ceiling, Bedroom 1').fill('2500.50');
+  await pick(o, 'Floor', 'Bedroom 1', 'Worn'); await o.getByLabel('Repair cost of Floor, Bedroom 1').fill('999'); await pick(o, 'Floor', 'Bedroom 1', 'Good');
+  await o.click('button:has-text("+ Electricity bill")'); assert(await o.getByLabel('Amount of deduction 1').inputValue() === '600', '50 kWh at ₱12');
+  await o.click('button:has-text("+ Unpaid rent")'); await o.click('button:has-text("Send to Paolo Garcia")'); await o.locator('text=Enter an amount for each deduction').waitFor();
+  await o.getByLabel('Amount of deduction 2').fill('30000'); assert((await text(o)).includes('₱3,100.50'), 'owed when the deposit is not enough');
+  await o.getByLabel('Remove deduction 2').click(); await o.click('button:has-text("Save draft")'); await o.locator('text=Draft saved.').waitFor(); await o.reload();
+  assert((await text(o)).includes('₱26,899.50') && await o.getByLabel('Deduction 1', { exact: true }).inputValue() === 'Final electricity bill', 'draft keeps the deposit');
+  await shot(o, 'move-out-form');
   await o.click('button:has-text("Send to Paolo Garcia")'); await o.waitForURL('**/checklist/move-out?saved=sent');
   t = await text(o);
   assert(t.includes('is worse than at move-in: Walls and ceiling (Bedroom 1).'), 'only the new damage is flagged');
   assert(t.includes('used 150 kWh') && t.includes('used 30 m³'), 'usage since move-in');
   await shot(o, 'move-out-checklist');
   await o.goto(bills); assert((await text(o)).includes('₱600.00'), 'final 50 kWh charged');
-  await r.goto(url('checklist/move-out')); await r.click('button:has-text("I confirm this checklist")'); await r.locator('text=You confirmed this checklist').waitFor();
+  await r.goto(url('checklist/move-out')); t = await text(r);
+  assert(['₱30,000.00', '−₱2,500.50', '−₱600.00', '₱3,100.50', '₱26,899.50'].every((x) => t.includes(x)) && !t.includes('₱999'), 'renter sees the breakdown');
+  await r.click('button:has-text("I confirm this checklist")'); await r.locator('text=You confirmed this checklist').waitFor();
   await r.goto(url('move-out')); assert((await text(r)).includes('The move-out inspection is done.') && await r.locator('form').count() === 0, 'request closed');
   await o.goto(base + '/dashboard'); assert(!(await text(o)).includes('is moving out of'), 'nothing left to answer');
   log('move-out checklist done');

@@ -3,12 +3,12 @@ import { notFound, redirect } from "next/navigation";
 import ChecklistAnswer from "@/components/ChecklistAnswer";
 import PrintButton from "@/components/PrintButton";
 import PrintSheet from "@/components/PrintSheet";
-import { CONDITIONS, KIND_LABEL, METER_KEY, byRoom, checklistPath, isWorse, itemsOf, kindOf, type Condition } from "@/lib/inspection";
+import { CONDITIONS, KIND_LABEL, METER_KEY, byRoom, checklistPath, isWorse, itemsOf, kindOf, settle, settlementOf, type Condition } from "@/lib/inspection";
 import { tenancyFor } from "@/lib/inspection-access";
 import { issueTime } from "@/lib/issue";
 import { requireUser } from "@/lib/session";
 import { shortDate } from "@/lib/stay";
-import { UNIT, UTILITY_LABEL } from "@/lib/utilities";
+import { UNIT, UTILITY_LABEL, formatPHP2 } from "@/lib/utilities";
 
 export const metadata = { title: "Checklist · Oopa", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -55,6 +55,7 @@ export default async function ChecklistPage({ params, searchParams }: {
     const then = moveIn && (u === "electricity" ? moveIn.electricityReading : moveIn.waterReading);
     return { u, now, then, used: now != null && then != null && now >= then ? Math.round((now - then) * 100) / 100 : null, photos: photosOf(METER_KEY[u]) };
   });
+  const money = settle(items, kind === "move_out" ? settlementOf(row) : null);
   const other = t.isOwner ? t.renter : t.property.owner;
 
   return (
@@ -125,6 +126,7 @@ export default async function ChecklistPage({ params, searchParams }: {
                       <td className="py-2 pr-2"><Badge c={i.condition} /></td>
                       <td className="break-words py-2">
                         {i.note}
+                        {i.costPhp ? <p className="font-medium">Repair cost: {formatPHP2(i.costPhp)}</p> : null}
                         {was?.note && <p className="text-xs text-slate-500">At move-in: {was.note}</p>}
                         <Photos urls={photosOf(i.key)} label={`${i.name}, ${room}`} />
                       </td>
@@ -135,6 +137,18 @@ export default async function ChecklistPage({ params, searchParams }: {
             </table>
           </section>
         ))}
+        {(money.depositPhp != null || money.lines.length > 0) && (
+          <section className="mt-8 break-inside-avoid rounded-xl border border-slate-200 p-4">
+            <h2 className="text-lg font-semibold">{money.depositPhp != null ? "Deposit" : "Repairs and charges"}</h2>
+            <dl className="mt-2 space-y-1 text-sm">
+              {money.depositPhp != null && <div className="flex justify-between gap-3"><dt>Deposit held</dt><dd>{formatPHP2(money.depositPhp)}</dd></div>}
+              {money.lines.map((l, n) => <div key={n} className="flex justify-between gap-3"><dt className="min-w-0 break-words">{l.label}</dt><dd className="shrink-0">−{formatPHP2(l.amountPhp)}</dd></div>)}
+              <div className="flex justify-between gap-3 border-t border-slate-200 pt-1"><dt>Total deductions</dt><dd>{formatPHP2(money.totalPhp)}</dd></div>
+              {money.depositPhp != null && <div className="flex justify-between gap-3 text-base font-bold"><dt>To return to {t.renter.name}</dt><dd>{formatPHP2(money.returnPhp)}</dd></div>}
+              {money.depositPhp != null && money.owedPhp > 0 && <div className="flex justify-between gap-3 font-medium text-red-700"><dt>Still owed by {t.renter.name}</dt><dd>{formatPHP2(money.owedPhp)}</dd></div>}
+            </dl>
+          </section>
+        )}
         {row.notes && <section className="mt-6"><h2 className="text-lg font-semibold">Other notes</h2><p className="mt-1 whitespace-pre-line break-words text-sm">{row.notes}</p></section>}
         {row.renterNote && <section className="mt-6 hidden print:block"><h2 className="text-lg font-semibold">Renter&apos;s comment</h2><p className="mt-1 whitespace-pre-line break-words text-sm">{row.renterNote}</p></section>}
         {moveIn && <p className="mt-6 text-sm print:hidden"><Link className="text-emerald-700 underline" href={checklistPath(id, "move_in")}>See the move-in checklist and its photos</Link></p>}

@@ -9,7 +9,7 @@ import { inspection, inspectionPhoto, meterReading } from "@/db/schema";
 import { isUuid } from "@/lib/booking";
 import { sendEmail } from "@/lib/email";
 import {
-  InspectionInput, KIND_LABEL, MAX_ITEMS, METER_KEY, checklistPath, itemsOf, isWorse, notReady,
+  InspectionInput, KIND_LABEL, MAX_ITEMS, METER_KEY, checklistPath, isChargeable, isWorse, itemsOf, notReady, settle,
   type InspectionInputData, type InspectionKind,
 } from "@/lib/inspection";
 import { tenancyFor, type Tenancy } from "@/lib/inspection-access";
@@ -17,7 +17,7 @@ import { isMetered, nextReading } from "@/lib/readings";
 import { requireOwner, requireUser } from "@/lib/session";
 import { shortDate, todayPH } from "@/lib/stay";
 import { deletePhoto, uploadPhoto, validatePhoto } from "@/lib/storage";
-import { UTILITY_LABEL, type Utility } from "@/lib/utilities";
+import { UTILITY_LABEL, formatPHP2, type Utility } from "@/lib/utilities";
 
 type Result = { error?: string; saved?: boolean } | undefined;
 const isKind = (k: string): k is InspectionKind => k === "move_in" || k === "move_out";
@@ -113,6 +113,11 @@ export async function saveChecklist(applicationId: string, kind: InspectionKind,
     return { error: `The move-out check can't be before the move-in check (${shortDate(t.move_in.inspectedOn)}).` };
   }
 
+  const before = new Map(itemsOf(t.move_in?.sentAt ? t.move_in : null).map((i) => [i.key, i.condition]));
+  // Costs left on items that are fine now, or were already like that at move-in, don't count.
+  d.items = d.items.map((i) => ({ ...i, costPhp: kind === "move_out" && isChargeable(before.get(i.key), i.condition) ? i.costPhp : null }));
+  if (kind === "move_in") d.settlement = null;
+
   const wasSent = !!row?.sentAt;
   const sending = send || wasSent;
   let meters = { electricityMeterReadingId: row?.electricityMeterReadingId ?? null, waterMeterReadingId: row?.waterMeterReadingId ?? null };
@@ -129,7 +134,7 @@ export async function saveChecklist(applicationId: string, kind: InspectionKind,
   }
 
   const values = {
-    inspectedOn: d.inspectedOn, items: d.items, notes: d.notes, electricityReading: d.electricity, waterReading: d.water, ...meters,
+    inspectedOn: d.inspectedOn, items: d.items, settlement: d.settlement, notes: d.notes, electricityReading: d.electricity, waterReading: d.water, ...meters,
     sentAt: sending ? new Date() : null, confirmedAt: null, renterNote: null,
   };
   const [saved] = await db.insert(inspection).values({ applicationId, kind, ...values })
@@ -150,7 +155,7 @@ export async function saveChecklist(applicationId: string, kind: InspectionKind,
   if (!sending) return { saved: true };
 
   const what = KIND_LABEL[kind].toLowerCase();
-  const before = new Map(itemsOf(t.move_in?.sentAt ? t.move_in : null).map((i) => [i.key, i.condition]));
+  const money = settle(d.items, d.settlement);
   const flagged = d.items.filter((i) => (kind === "move_out" ? isWorse(before.get(i.key) ?? "good", i.condition) : i.condition !== "good"));
   after(() => sendEmail({
     to: t.renter.email,
@@ -158,6 +163,8 @@ export async function saveChecklist(applicationId: string, kind: InspectionKind,
     heading: wasSent ? `${t.property.owner.name} updated your ${what}` : `Your ${what} is ready`,
     lines: [
       `${d.items.length} items checked on ${shortDate(d.inspectedOn)}. ${flagged.length ? `${flagged.length} ${kind === "move_out" ? "in worse condition than at move-in" : "not in good condition"}.` : kind === "move_out" ? "Nothing got worse since you moved in." : "Everything is in good condition."}`,
+      ...(money.depositPhp != null ? [`${formatPHP2(money.returnPhp)} of the ${formatPHP2(money.depositPhp)} deposit is to be returned, after ${formatPHP2(money.totalPhp)} in deductions.${money.owedPhp ? ` ${formatPHP2(money.owedPhp)} is still owed.` : ""}`]
+        : money.totalPhp ? [`Repairs and other charges: ${formatPHP2(money.totalPhp)}.`] : []),
       "Go through it, then confirm it or say what's different. It's your record of the unit's condition if there's a question about your deposit.",
     ],
     cta: { label: "Open the checklist", path: checklistPath(applicationId, kind) },

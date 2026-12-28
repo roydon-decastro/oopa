@@ -12,6 +12,7 @@ import { deletePhoto as removeFile, uploadPhoto } from "@/lib/storage";
 import { parseUtilities } from "@/lib/utility-input";
 import { parseRules } from "@/lib/dorm";
 import { parseLeaseTerms } from "@/lib/lease";
+import { issuePhotoUrls } from "@/lib/issue-access";
 import { openStays } from "@/lib/booking";
 import { DEFAULT_STAY, NightlyRate, vacantFromProblem } from "@/lib/stay";
 import { MAX_FLOORS, MAX_UNITS, isCommercial, unitTitle, unitsOnFloor, type FloorPlan } from "@/lib/units";
@@ -387,8 +388,9 @@ export async function deleteBuilding(id: string): Promise<BuildingFormState> {
   if (await openStays({ buildingId: id })) return { error: "Guests have confirmed bed and breakfast bookings in this building. Cancel those bookings first." };
   const unitPhotos = await db.select({ url: propertyPhoto.url }).from(propertyPhoto)
     .innerJoin(property, eq(property.id, propertyPhoto.propertyId)).where(eq(property.buildingId, id));
+  const issuePhotos = await issuePhotoUrls({ buildingId: id });
   await db.delete(building).where(eq(building.id, id));
-  await Promise.all([...b.photos, ...unitPhotos].map((p) => removeFile(p.url)));
+  await Promise.all([...[...b.photos, ...unitPhotos].map((p) => p.url), ...issuePhotos].map(removeFile));
   revalidatePath("/dashboard");
   redirect("/dashboard?saved=deleted");
 }

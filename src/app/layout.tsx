@@ -34,11 +34,13 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
                       <Link href="/dashboard" className="hover:text-emerald-700">My listings</Link>
                       <Link href="/dashboard/applications" className="hover:text-emerald-700">Applications</Link>
                       <Link href="/dashboard/bookings" className="hover:text-emerald-700">Bookings</Link>
+                      <Link href="/dashboard/issues" className="hover:text-emerald-700">Issues</Link>
                     </>
                   ) : (
                     <>
                       <Link href="/applications" className="hover:text-emerald-700">My applications</Link>
                       <Link href="/bookings" className="hover:text-emerald-700">My bookings</Link>
+                      <Link href="/issues" className="hover:text-emerald-700">My issues</Link>
                       <Link href="/owners" className="hover:text-emerald-700">List your property</Link>
                     </>
                   )}

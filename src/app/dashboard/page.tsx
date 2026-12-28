@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { and, asc, count, desc, eq, gte, isNull } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, isNull, ne } from "drizzle-orm";
 import { db } from "@/db";
-import { booking, building, buildingPhoto, property, propertyPhoto } from "@/db/schema";
+import { booking, building, buildingPhoto, issue, property, propertyPhoto } from "@/db/schema";
 import { requireOwner } from "@/lib/session";
 import { savePhone } from "./actions";
 import { priceLabel } from "@/lib/format";
@@ -46,13 +46,18 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
   const [{ requests }] = await db.select({ requests: count() }).from(booking).innerJoin(property, eq(property.id, booking.propertyId))
     .where(and(eq(property.ownerId, user.id), eq(booking.status, "requested"), gte(booking.checkIn, todayPH())));
+  const issues = await db.select({ status: issue.status, urgent: issue.urgent }).from(issue).innerJoin(property, eq(property.id, issue.propertyId))
+    .where(and(eq(property.ownerId, user.id), ne(issue.status, "resolved")));
+  const newIssues = issues.filter((i) => i.status === "open").length;
+  const urgentIssues = issues.filter((i) => i.urgent).length;
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-10">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-bold">My listings</h1>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Link href="/dashboard/applications" className="btn-outline">Applications</Link>
+          <Link href="/dashboard/issues" className="btn-outline">Issues{issues.length > 0 && ` (${issues.length})`}</Link>
           <Link href="/dashboard/contract-template" className="btn-outline">Contract template</Link>
           <Link href="/dashboard/buildings/new" className="btn-outline">+ Add a building</Link>
           <Link href="/dashboard/properties/new" className="btn">+ Add a property</Link>
@@ -74,6 +79,13 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       {requests > 0 && (
         <p className="mt-6 rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-900">
           {requests} booking request{requests === 1 ? " needs" : "s need"} your answer. <Link href="/dashboard/bookings" className="font-medium underline">Review {requests === 1 ? "it" : "them"}</Link>
+        </p>
+      )}
+
+      {(newIssues > 0 || urgentIssues > 0) && (
+        <p className={`mt-6 rounded-md px-4 py-3 text-sm ${urgentIssues ? "bg-red-50 text-red-800" : "bg-amber-50 text-amber-900"}`}>
+          {newIssues > 0 ? `${newIssues} new issue${newIssues === 1 ? "" : "s"} from your renters` : `${urgentIssues} urgent issue${urgentIssues === 1 ? "" : "s"} not resolved yet`}
+          {newIssues > 0 && urgentIssues > 0 && ` · ${urgentIssues} urgent`}. <Link href="/dashboard/issues" className="font-medium underline">See issues</Link>
         </p>
       )}
 

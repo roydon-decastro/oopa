@@ -5,6 +5,7 @@ import { building, buildingPhoto, property, propertyPhoto } from "@/db/schema";
 import { requireOwner } from "@/lib/session";
 import { savePhone } from "./actions";
 import { formatPHP } from "@/lib/format";
+import { isCommercial } from "@/lib/units";
 import { STATUS_LABEL } from "@/lib/ph";
 import ListingActions from "@/components/ListingActions";
 
@@ -32,7 +33,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     orderBy: desc(building.createdAt),
     with: {
       photos: { orderBy: asc(buildingPhoto.position), limit: 1 },
-      units: { columns: { status: true, bedsTotal: true, bedsTaken: true }, with: { applications: { columns: { status: true } } } },
+      units: { columns: { status: true, type: true, bedsTotal: true, bedsTaken: true }, with: { applications: { columns: { status: true } } } },
     },
   });
   const listings = await db.query.property.findMany({
@@ -70,6 +71,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <h2 className="text-xl font-semibold">Buildings</h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             {buildings.map((b) => {
+              const rentable = b.units.filter((u) => u.status !== "archived");
+              const shops = rentable.filter(isCommercial).length;
               const occupied = b.units.filter((u) => u.status === "rented").length;
               const vacant = b.units.filter((u) => u.status === "active").length;
               const pending = b.units.flatMap((u) => u.applications).filter((a) => a.status === "submitted").length;
@@ -84,10 +87,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                     <p className="text-sm text-slate-600">{b.city}, {b.province}</p>
                     <p className="mt-1 text-sm">
                       {b.isDormitory ? (() => {
-                        const beds = b.units.reduce((n, u) => n + (u.bedsTotal ?? 0), 0);
-                        const taken = b.units.reduce((n, u) => n + Math.min(u.bedsTaken, u.bedsTotal ?? 0), 0);
-                        return <>{b.units.length} rooms · <span className="text-blue-800">{taken}/{beds} beds taken</span> · <span className="text-emerald-800">{beds - taken} free</span></>;
-                      })() : <>{b.units.length} units · <span className="text-blue-800">{occupied} occupied</span> · <span className="text-emerald-800">{vacant} vacant</span></>}
+                        const beds = rentable.reduce((n, u) => n + (u.bedsTotal ?? 0), 0);
+                        const taken = rentable.reduce((n, u) => n + Math.min(u.bedsTaken, u.bedsTotal ?? 0), 0);
+                        return <>{rentable.length - shops} rooms{shops ? ` + ${shops} commercial` : ""} · <span className="text-blue-800">{taken}/{beds} beds taken</span> · <span className="text-emerald-800">{beds - taken} free</span></>;
+                      })() : <>{rentable.length} units{shops ? ` (${shops} commercial)` : ""} · <span className="text-blue-800">{occupied} occupied</span> · <span className="text-emerald-800">{vacant} vacant</span></>}
                     </p>
                     {pending > 0 && <p className="mt-1 text-xs font-medium text-amber-800">{pending} new application{pending > 1 ? "s" : ""}</p>}
                   </div>

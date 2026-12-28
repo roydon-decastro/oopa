@@ -24,6 +24,7 @@ Changing the schema: edit `src/db/schema.ts`, run `npm run db:generate`, then `n
 - `user`, `session`, `account`, `verification`: Better Auth tables. `user.role` is `owner` or `renter`.
 - `property`: listings with rent in PHP, deposit/advance months, PH address (barangay, city, province).
 - `building`, `building_photo`: multi-unit buildings. Each unit is a `property` row with `building_id`, `unit_label` and `floor`; units inherit the building's address, photos and amenities.
+  Units of type `commercial` (shops, offices) can sit in any building. Status `archived` on a unit means "not for rent": hidden and left out of unit counts, records kept. Units with applications, meter readings or tenants can't be deleted.
 - `meter_reading`: electricity/water sub-meter readings per unit, with usage, rate and charge saved at entry time. Utility terms (sub-metered, included, own meter, fixed fee) live on buildings (defaults) and units (overrides).
 - `property_photo`: photo URLs. Uploads go to Vercel Blob when `BLOB_READ_WRITE_TOKEN` is set, otherwise to `./.uploads` for local development.
 - `application`: a renter's application to a property; owners approve or reject.

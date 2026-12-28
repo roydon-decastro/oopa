@@ -28,7 +28,7 @@ export default function PropertyCard({ p }: { p: CardProperty }) {
   const cover = p.photos[0] ?? p.building?.photos[0];
   const perBed = p.bedsTotal != null;
   const free = perBed ? Math.max(0, p.bedsTotal! - (p.bedsTaken ?? 0)) : 0;
-  const gender = p.genderPolicy ?? p.building?.genderPolicy;
+  const gender = p.type === "commercial" ? null : p.genderPolicy ?? p.building?.genderPolicy;
   return (
     <Link href={`/listings/${p.id}`} className="group block overflow-hidden rounded-xl border border-slate-200 hover:shadow-md">
       <div className="aspect-[4/3] bg-slate-100">
@@ -53,7 +53,7 @@ export default function PropertyCard({ p }: { p: CardProperty }) {
             </>
           ) : (
             <>
-              {typeLabel[p.type]} · {p.bedrooms === 0 ? "Studio" : `${p.bedrooms} BR`} · {p.bathrooms} bath
+              {typeLabel[p.type]}{p.type === "commercial" ? "" : ` · ${p.bedrooms === 0 ? "Studio" : `${p.bedrooms} BR`}`} · {p.bathrooms} bath
               {p.floorAreaSqm ? ` · ${p.floorAreaSqm} sqm` : ""}
               {gender && gender !== "any" ? ` · ${GENDER_LABEL[gender]}` : ""}
             </>

@@ -50,11 +50,12 @@ type TermSource = {
 
 export function leaseTermsFor(
   p: TermSource & {
-    title: string; street: string | null; barangay: string | null; city: string; province: string; unitLabel: string | null;
+    type: string; title: string; street: string | null; barangay: string | null; city: string; province: string; unitLabel: string | null;
     monthlyRentPhp: number; advanceMonths: number; depositMonths: number; bedsTotal: number | null;
   },
   b?: (TermSource & { name: string }) | null,
 ): LeaseTerms {
+  // The building's "maximum tenants" is about people living in a unit, so commercial units don't inherit it.
   return {
     propertyTitle: p.title,
     address: [p.unitLabel && b ? `${b.name}, ${p.unitLabel}` : null, p.street, p.barangay, p.city, p.province].filter(Boolean).join(", "),
@@ -63,7 +64,7 @@ export function leaseTermsFor(
     advanceMonths: p.advanceMonths,
     depositMonths: p.depositMonths,
     reservationFeePhp: p.reservationFeePhp ?? b?.reservationFeePhp ?? null,
-    maxOccupants: p.maxOccupants ?? b?.maxOccupants ?? null,
+    maxOccupants: p.maxOccupants ?? (p.type === "commercial" ? null : b?.maxOccupants) ?? null,
     covenants: p.leaseTerms || b?.leaseTerms || null,
   };
 }

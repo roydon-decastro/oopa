@@ -155,6 +155,15 @@ Book No. ________
 Series of 20____
 `;
 
+const RESIDENTIAL_PURPOSE = "The LEASED PREMISES shall be used for residential purposes only and no other purpose. The LESSEE shall not use the address of the LEASED PREMISES as a business address, register it for a business permit, or receive customers there, without the written consent of the LESSOR.";
+const COMMERCIAL_PURPOSE = "The LEASED PREMISES shall be used only for the lawful business of the LESSEE that was disclosed to the LESSOR, and not as a residence. Any change in the nature of the business requires the written consent of the LESSOR. The LESSEE shall secure and maintain, at his/her own expense, all business permits, licenses and clearances required for the business.";
+
+/** For commercial units: swaps the default "residential purposes only" wording for business use. An owner's own wording is left alone. */
+export const commercialTemplate = (t: string) => t.replace(RESIDENTIAL_PURPOSE, COMMERCIAL_PURPOSE);
+
+/** True when the contract still limits the premises to residential use, which doesn't fit a commercial unit. */
+export const saysResidentialOnly = (t: string) => /residential\s+(purposes?|use)\s+only/i.test(t);
+
 /** Templates saved before the civil status / citizenship / address blanks existed: add those blanks. */
 export function upgradeTemplate(t: string): string {
   return t

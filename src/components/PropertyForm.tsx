@@ -24,6 +24,7 @@ export default function PropertyForm({ action, initial, existingPhotoCount = 0, 
   const p = initial;
   const [type, setType] = useState<string>(p?.type ?? "condo");
   const perBed = type === "bedspace";
+  const commercial = type === "commercial";
   const showRules = perBed || type === "room";
 
   return (
@@ -117,9 +118,11 @@ export default function PropertyForm({ action, initial, existingPhotoCount = 0, 
       )}
 
       <Section title="Size">
-        <Field label="Bedrooms (0 for studio)">
-          <input className="input" name="bedrooms" type="number" min={0} max={50} defaultValue={p?.bedrooms ?? 1} />
-        </Field>
+        {commercial ? <input type="hidden" name="bedrooms" value="0" /> : (
+          <Field label="Bedrooms (0 for studio)">
+            <input className="input" name="bedrooms" type="number" min={0} max={50} defaultValue={p?.bedrooms ?? 1} />
+          </Field>
+        )}
         <Field label="Bathrooms">
           <input className="input" name="bathrooms" type="number" min={0} max={50} defaultValue={p?.bathrooms ?? 1} />
         </Field>

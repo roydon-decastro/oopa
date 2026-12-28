@@ -5,7 +5,7 @@ import { db } from "@/db";
 import { application, user as userTable } from "@/db/schema";
 import { requireOwner } from "@/lib/session";
 import { ContractFields, LessorProfile, endDate, type ContractFieldsData } from "@/lib/contract";
-import { DEFAULT_CONTRACT_TEMPLATE, upgradeTemplate } from "@/lib/contract-template";
+import { DEFAULT_CONTRACT_TEMPLATE, commercialTemplate, upgradeTemplate } from "@/lib/contract-template";
 import { leaseTermsFor, type LeaseFormData } from "@/lib/lease";
 import ContractBodyForm from "@/components/ContractBodyForm";
 
@@ -30,7 +30,7 @@ export default async function EditContract({ params }: { params: Promise<{ id: s
   const b = p.building;
   const f = row.lease?.form as LeaseFormData | undefined;
   const terms = leaseTermsFor(p, b);
-  const unit = p.unitLabel && b ? `${p.bedsTotal != null ? "Room" : "Unit"} ${p.unitLabel} of ${b.name}` : p.title;
+  const unit = p.unitLabel && b ? `${p.bedsTotal != null ? "Room" : p.type === "commercial" ? "Commercial Unit" : "Unit"} ${p.unitLabel} of ${b.name}` : p.title;
   const start = f?.leaseStart ?? row.moveInDate ?? new Date().toISOString().slice(0, 10);
   const months = p.minLeaseMonths || 12;
   const fresh: ContractFieldsData = {
@@ -54,7 +54,8 @@ export default async function EditContract({ params }: { params: Promise<{ id: s
     maxOccupants: String(terms.maxOccupants ?? (row.occupants || "")),
     houseRules: terms.covenants ?? "",
   };
-  const template = upgradeTemplate(me?.contractTemplate ?? DEFAULT_CONTRACT_TEMPLATE);
+  const base = upgradeTemplate(me?.contractTemplate ?? DEFAULT_CONTRACT_TEMPLATE);
+  const template = p.type === "commercial" ? commercialTemplate(base) : base;
   const saved = row.contract?.fields ? ContractFields.safeParse(row.contract.fields) : null;
 
   return (
@@ -70,7 +71,7 @@ export default async function EditContract({ params }: { params: Promise<{ id: s
       </p>
       <div className="mt-8">
         <ContractBodyForm applicationId={id} initialBody={row.contract?.body ?? template} template={template}
-          initialFields={saved?.success ? saved.data : fresh} sent={!!row.contract?.sentAt} />
+          initialFields={saved?.success ? saved.data : fresh} sent={!!row.contract?.sentAt} commercial={p.type === "commercial"} />
       </div>
     </main>
   );

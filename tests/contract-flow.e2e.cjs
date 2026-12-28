@@ -43,7 +43,7 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); };
   await r.click('text=Create an account');
   await r.fill('#name', 'Daisy Cruz'); await r.fill('#email', `crenter${stamp}@example.com`); await r.fill('#password', 'password123');
   await r.check('input[name=consent]'); await r.click('button:has-text("Create account")'); await r.waitForURL('**' + new URL(link).pathname);
-  await fillLease(r, { name: 'Daisy Cruz', leaseStart: '2026-12-07' });
+  await fillLease(r, { name: 'Daisy Cruz', leaseStart: '2036-12-07' });
   await r.waitForURL(/\/lease\?sent=1/);
   const appId = r.url().split('/applications/')[1].split('/')[0];
 
@@ -87,8 +87,8 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); };
     'Your residence address': '51 Seattle Street, Cubao, Quezon City', "Renter's full name": 'Daisy Cruz',
     "Renter's residence address": '12 Mango Ave, Cebu City', "Renter's ID type and number": "Driver's license N01-23-456789",
     'Address of the unit': '2559 Isabel Street, Barangay 884, Manila, Metro Manila', 'Monthly rent (₱)': '11000',
-    'Security deposit (months)': '2', 'Maximum occupants': '3', 'Start of lease': '2026-12-07', 'Lease period (months)': '6',
-    'End of lease': '2027-06-06',
+    'Security deposit (months)': '2', 'Maximum occupants': '3', 'Start of lease': '2036-12-07', 'Lease period (months)': '6',
+    'End of lease': '2037-06-06',
   };
   for (const [label, v] of Object.entries(prefilled)) assert(await fld(label).inputValue() === v, `prefilled ${label}: ${await fld(label).inputValue()}`);
   assert((await fld('House rules').inputValue()).includes('No overnight visitors'), 'house rules prefilled');
@@ -97,14 +97,14 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); };
   await fld('Address of the unit').fill('Unit 4B, 2559 Isabel Street, Barangay 884, Manila, Metro Manila');
   // End date follows the lease period
   await fld('Lease period (months)').fill('12');
-  assert(await fld('End of lease').inputValue() === '2027-12-06', 'end date recomputed');
+  assert(await fld('End of lease').inputValue() === '2037-12-06', 'end date recomputed');
   await fld('Lease period (months)').fill('6');
   assert(await o.locator('text=Not filled in yet').count() === 0, 'nothing missing');
   const preview = await o.textContent('article');
   for (const s of [
     'JOSEFA SANTOS, of legal age, married, Filipino, with residence address at 51 Seattle Street',
     'DAISY CRUZ, of legal age, single, Filipino, with residence address at 12 Mango Ave, Cebu City',
-    'Unit 4B, 2559 Isabel Street, Barangay 884', 'SIX (6) MONTHS', 'DECEMBER 07, 2026 to JUNE 06, 2027',
+    'Unit 4B, 2559 Isabel Street, Barangay 884', 'SIX (6) MONTHS', 'DECEMBER 07, 2036 to JUNE 06, 2037',
     'ELEVEN THOUSAND PESOS ONLY (₱11,000.00)', 'two (2) month(s) rental in the total amount of TWENTY-TWO THOUSAND PESOS ONLY (₱22,000.00)',
     'THREE (3) OCCUPANT(S) ONLY', 'a. No overnight visitors without notice.', "Driver's license N01-23-456789", '3-day grace period',
   ]) assert(preview.includes(s), 'filled contract: ' + s);

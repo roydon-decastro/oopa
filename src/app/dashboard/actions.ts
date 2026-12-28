@@ -14,6 +14,7 @@ import { parseUtilities } from "@/lib/utility-input";
 import { auth } from "@/lib/auth";
 import { parseBeds, parseRules, statusForBeds } from "@/lib/dorm";
 import { parseLeaseTerms } from "@/lib/lease";
+import { MAX_FLOORS, unitTitle } from "@/lib/units";
 
 export type FormState = { error?: string } | undefined;
 
@@ -101,13 +102,14 @@ export async function updateProperty(id: string, _prev: FormState, formData: For
 
   // Units in a building take their title and address from the building.
   let unitFields: { unitLabel: string; floor: number } | undefined;
+  let topFloor = 0;
   if (existing.buildingId) {
     const b = await db.query.building.findFirst({ where: eq(building.id, existing.buildingId) });
     if (!b) return { error: "Building not found." };
     const label = String(formData.get("unitLabel") ?? existing.unitLabel ?? "").trim();
     const floor = Number(formData.get("floor") ?? existing.floor);
     if (!label || label.length > 20) return { error: "Enter a unit number." };
-    if (!Number.isInteger(floor) || floor < 1 || floor > 200) return { error: "Enter a valid floor number." };
+    if (!Number.isInteger(floor) || floor < 1 || floor > MAX_FLOORS) return { error: "Enter a valid floor number." };
     if (label !== existing.unitLabel) {
       const clash = await db.query.property.findFirst({
         where: and(eq(property.buildingId, b.id), eq(property.unitLabel, label)),
@@ -115,7 +117,8 @@ export async function updateProperty(id: string, _prev: FormState, formData: For
       if (clash) return { error: `Unit ${label} already exists in this building.` };
     }
     unitFields = { unitLabel: label, floor };
-    formData.set("title", `${b.name} – Unit ${label}`);
+    formData.set("title", unitTitle(b.name, label, String(formData.get("type") ?? existing.type), b.isDormitory));
+    topFloor = b.floors;
     for (const k of ["street", "barangay", "city", "province"] as const) formData.set(k, b[k] ?? "");
   }
 
@@ -136,6 +139,9 @@ export async function updateProperty(id: string, _prev: FormState, formData: For
   const intent = formData.get("intent");
   const status = statusForBeds(intent === "publish" ? "active" : intent === "draft" ? "draft" : existing.status, beds);
   await db.update(property).set({ ...parsed.data, ...util.data, ...unitFields, ...beds, ...rules, ...lease, status }).where(eq(property.id, id));
+  if (existing.buildingId && unitFields && unitFields.floor > topFloor) {
+    await db.update(building).set({ floors: unitFields.floor }).where(eq(building.id, existing.buildingId));
+  }
   await savePhotos(id, me.id, files);
   revalidatePath("/dashboard");
   revalidatePath(`/listings/${id}`);

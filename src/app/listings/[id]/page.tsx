@@ -10,6 +10,7 @@ import { GENDER_LABEL, bedsLeft, effectiveRules } from "@/lib/dorm";
 import { getSession } from "@/lib/session";
 import { formatPHP } from "@/lib/format";
 import { FURNISHING, PROPERTY_TYPES } from "@/lib/ph";
+import { isCommercial } from "@/lib/units";
 import { describeTerms, effectiveTerms } from "@/lib/utilities";
 
 const typeLabel = Object.fromEntries(PROPERTY_TYPES) as Record<string, string>;
@@ -57,13 +58,16 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
   const moveInCost = p.monthlyRentPhp * (p.advanceMonths + p.depositMonths);
   const perBed = p.bedsTotal != null;
   const free = bedsLeft(p);
-  const rules = effectiveRules(p, p.building);
+  const commercial = isCommercial(p);
+  const room = !!p.building?.isDormitory && !commercial;
+  // Dorm rules (who can stay, curfew) are for the rooms, not for shops in the same building.
+  const rules = effectiveRules(p, commercial ? null : p.building);
   const facts: [string, string][] = [
-    ...(p.building ? [[p.building.isDormitory ? "Room" : "Unit", `${p.unitLabel} · Floor ${p.floor}`] as [string, string]] : []),
+    ...(p.building ? [[room ? "Room" : "Unit", `${p.unitLabel} · Floor ${p.floor}`] as [string, string]] : []),
     ["Type", typeLabel[p.type]],
     ...(perBed
       ? [["Beds", `${free} of ${p.bedsTotal} free`] as [string, string]]
-      : [["Bedrooms", p.bedrooms === 0 ? "Studio" : String(p.bedrooms)] as [string, string]]),
+      : commercial ? [] : [["Bedrooms", p.bedrooms === 0 ? "Studio" : String(p.bedrooms)] as [string, string]]),
     ...(rules.genderPolicy ? [["For", GENDER_LABEL[rules.genderPolicy]] as [string, string]] : []),
     ...(rules.curfew ? [["Curfew", rules.curfew] as [string, string]] : []),
     ["Bathrooms", String(p.bathrooms)],
@@ -131,7 +135,7 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
 
           {p.description && (
             <section className="mt-8">
-              <h2 className="text-xl font-semibold">{p.building ? `About this ${p.building.isDormitory ? "room" : "unit"}` : "About this place"}</h2>
+              <h2 className="text-xl font-semibold">{p.building ? `About this ${room ? "room" : "unit"}` : "About this place"}</h2>
               <p className="mt-2 whitespace-pre-line text-slate-700">{p.description}</p>
             </section>
           )}

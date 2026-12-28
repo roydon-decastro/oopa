@@ -8,7 +8,10 @@ import { isPublicListing } from "@/lib/visibility";
 import { isAdmin } from "@/lib/admin";
 import { GENDER_LABEL, bedsLeft, effectiveRules } from "@/lib/dorm";
 import { getSession } from "@/lib/session";
-import { formatPHP } from "@/lib/format";
+import { formatPHP, priceLabel } from "@/lib/format";
+import { takenDates } from "@/lib/booking";
+import { cancellationSummary, clock, isBnb, nightsLabel, stayTermsOf, todayPH } from "@/lib/stay";
+import BookingWidget from "@/components/BookingWidget";
 import { FURNISHING, PROPERTY_TYPES } from "@/lib/ph";
 import { isCommercial } from "@/lib/units";
 import { describeTerms, effectiveTerms } from "@/lib/utilities";
@@ -33,7 +36,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const p = await load((await params).id);
   if (!p || !isPublicListing(p)) return { title: "Listing not found · Oopa" };
   return {
-    title: `${p.title} · ${formatPHP(p.monthlyRentPhp)}/mo · Oopa`,
+    title: `${p.title} · ${priceLabel(p)} · Oopa`,
     description: p.description.slice(0, 160),
     openGraph: { images: [...p.photos, ...(p.building?.photos ?? [])].slice(0, 1).map((x) => x.url) },
   };
@@ -59,9 +62,12 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
   const perBed = p.bedsTotal != null;
   const free = bedsLeft(p);
   const commercial = isCommercial(p);
-  const room = !!p.building?.isDormitory && !commercial;
+  const bnb = isBnb(p);
+  const stay = stayTermsOf(p);
+  const taken = bnb ? await takenDates(p.id) : [];
+  const room = !!p.building?.isDormitory && !commercial && !bnb;
   // Dorm rules (who can stay, curfew) are for the rooms, not for shops in the same building.
-  const rules = effectiveRules(p, commercial ? null : p.building);
+  const rules = bnb ? { genderPolicy: null, curfew: null, houseRules: stay.houseRules || null } : effectiveRules(p, commercial ? null : p.building);
   const facts: [string, string][] = [
     ...(p.building ? [[room ? "Room" : "Unit", `${p.unitLabel} · Floor ${p.floor}`] as [string, string]] : []),
     ["Type", typeLabel[p.type]],
@@ -74,11 +80,15 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
     ...(p.floorAreaSqm ? [["Floor area", `${p.floorAreaSqm} sqm`] as [string, string]] : []),
     ...(p.furnishing ? [["Furnishing", furnishingLabel[p.furnishing]] as [string, string]] : []),
     ["Pets", p.petsAllowed ? "Allowed" : "Not allowed"],
-    ...(["electricity", "water"] as const).flatMap((u) => {
+    ...(bnb ? [] : ["electricity", "water"] as const).flatMap((u) => {
       const d = describeTerms(effectiveTerms(p, p.building, u), u);
       return d ? [[u === "electricity" ? "Electricity" : "Water", d] as [string, string]] : [];
     }),
-    ["Minimum lease", `${p.minLeaseMonths} months`],
+    ...(bnb ? [
+      ["Check-in", `From ${clock(stay.checkInTime)}`], ["Check-out", `By ${clock(stay.checkOutTime)}`],
+      ["Guests", `Up to ${stay.maxGuests}`], ["Breakfast", stay.breakfast ? "Included" : "Not included"],
+      ["Minimum stay", nightsLabel(stay.minNights)],
+    ] as [string, string][] : [["Minimum lease", `${p.minLeaseMonths} months`] as [string, string]]),
     ["Available", p.availableFrom ? new Date(p.availableFrom).toLocaleDateString("en-PH", { dateStyle: "medium" }) : "Now"],
   ];
 
@@ -162,12 +172,42 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
             </section>
           )}
 
+          {bnb && (
+            <section className="mt-8">
+              <h2 className="text-xl font-semibold">Cancellation</h2>
+              <p className="mt-2 text-slate-700">{cancellationSummary(stay)}</p>
+            </section>
+          )}
           <p className="mt-8 text-sm text-slate-500">
             Listed by {p.owner.name} · on Oopa since {p.owner.createdAt.getFullYear()}
           </p>
         </div>
 
         <aside className="h-fit rounded-2xl border border-slate-200 p-6 shadow-sm lg:sticky lg:top-6">
+          {bnb ? (
+            <>
+              <p className="mb-4 text-3xl font-bold text-emerald-800">
+                {formatPHP(p.nightlyRatePhp ?? 0)}<span className="text-base font-normal text-slate-500">/night</span>
+              </p>
+              <BookingWidget propertyId={p.id} nightlyRatePhp={p.nightlyRatePhp ?? 0} terms={stay} taken={taken} today={todayPH()} availableFrom={p.availableFrom}
+                canBook={!isOwner && isPublicListing(p)} signedIn={!!session} />
+              <div className="mt-6 border-t border-slate-200 pt-4 text-sm">
+                {isOwner ? (
+                  <div className="space-y-2">
+                    <Link href={`/dashboard/bookings?property=${p.id}`} className="btn w-full">Bookings and blocked dates</Link>
+                    <Link href={`/dashboard/properties/${p.id}/edit`} className="btn-outline w-full">Edit your listing</Link>
+                  </div>
+                ) : session && isPublicListing(p) ? (
+                  <p className="text-slate-600">
+                    Questions? Contact {p.owner.name}:{" "}
+                    {p.owner.phone ? <a className="text-emerald-700 underline" href={`tel:${p.owner.phone.replace(/[^\d+]/g, "")}`}>{p.owner.phone}</a>
+                      : <a className="break-all text-emerald-700 underline" href={`mailto:${p.owner.email}`}>{p.owner.email}</a>}
+                  </p>
+                ) : <p className="text-slate-600">Log in to see the host&apos;s contact number.</p>}
+              </div>
+            </>
+          ) : (
+          <>
           <p className="text-3xl font-bold text-emerald-800">
             {formatPHP(p.monthlyRentPhp)}<span className="text-base font-normal text-slate-500">{perBed ? " per bed" : ""}/month</span>
           </p>
@@ -212,6 +252,8 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
               </>
             )}
           </div>
+          </>
+          )}
         </aside>
       </div>
     </main>

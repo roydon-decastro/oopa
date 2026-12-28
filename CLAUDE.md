@@ -11,6 +11,7 @@ Keep the app portable, and tell the owner about anything that would make that mo
   On the VPS, move photos to S3-compatible storage (e.g. Cloudflare R2) and copy the existing Blob photos with a
   one-time script that also rewrites the photo URLs in the database.
 - Database: Neon over HTTP when `DATABASE_URL` contains `neon.tech`, plain node-postgres otherwise (`src/db/index.ts`).
+- The `booking` table needs the Postgres extension `btree_gist` (standard `postgresql-contrib`; `CREATE EXTENSION` is in migration 0010).
 - Environment variables must be copied to the VPS unchanged; `BETTER_AUTH_SECRET` especially, or every session ends.
 - Database changes: the owner runs SQL by hand in the Neon SQL Editor. Ship an idempotent
   `drizzle/neon-manual-update-*.sql` with every schema change and tell them to run it before merging.

@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, gte } from "drizzle-orm";
 import { db } from "@/db";
-import { building, buildingPhoto, property } from "@/db/schema";
+import { booking, building, buildingPhoto, property } from "@/db/schema";
 import { requireOwner } from "@/lib/session";
+import { isBnb, todayPH } from "@/lib/stay";
 import { isCommercial } from "@/lib/units";
 import UnitGrid from "@/components/UnitGrid";
 
@@ -20,13 +21,14 @@ export default async function BuildingDashboard({
     where: and(eq(building.id, id), eq(building.ownerId, user.id)),
     with: {
       photos: { orderBy: asc(buildingPhoto.position), limit: 1 },
-      units: { orderBy: [asc(property.floor), asc(property.unitLabel)], with: { applications: { columns: { status: true } } } },
+      units: { orderBy: [asc(property.floor), asc(property.unitLabel)], with: { applications: { columns: { status: true } }, bookings: { where: and(eq(booking.status, "requested"), gte(booking.checkIn, todayPH())), columns: { id: true } } } },
     },
   });
   if (!b) notFound();
   const units = b.units.map((u) => ({
     id: u.id, unitLabel: u.unitLabel, floor: u.floor, status: u.status, monthlyRentPhp: u.monthlyRentPhp, bedrooms: u.bedrooms,
     commercial: isCommercial(u),
+    bnb: isBnb(u), nightlyRatePhp: u.nightlyRatePhp, bookingRequests: u.bookings.length,
     removed: !!u.removedAt,
     bedsTotal: u.bedsTotal, bedsTaken: u.bedsTaken,
     pending: u.applications.filter((a) => a.status === "submitted").length,

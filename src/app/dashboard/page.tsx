@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { and, asc, desc, eq, isNull } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { building, buildingPhoto, property, propertyPhoto } from "@/db/schema";
+import { booking, building, buildingPhoto, property, propertyPhoto } from "@/db/schema";
 import { requireOwner } from "@/lib/session";
 import { savePhone } from "./actions";
-import { formatPHP } from "@/lib/format";
+import { priceLabel } from "@/lib/format";
+import { isBnb, todayPH } from "@/lib/stay";
 import { isCommercial } from "@/lib/units";
 import { STATUS_LABEL } from "@/lib/ph";
 import ListingActions from "@/components/ListingActions";
@@ -42,6 +43,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     with: { photos: { orderBy: asc(propertyPhoto.position), limit: 1 }, applications: { columns: { id: true } } },
   });
 
+  const [{ requests }] = await db.select({ requests: count() }).from(booking).innerJoin(property, eq(property.id, booking.propertyId))
+    .where(and(eq(property.ownerId, user.id), eq(booking.status, "requested"), gte(booking.checkIn, todayPH())));
+
   return (
     <main className="mx-auto max-w-5xl px-4 py-10">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -66,6 +70,12 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <p className="mt-6 rounded-md bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{BANNERS[saved]}</p>
       )}
 
+      {requests > 0 && (
+        <p className="mt-6 rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          {requests} booking request{requests === 1 ? " needs" : "s need"} your answer. <Link href="/dashboard/bookings" className="font-medium underline">Review {requests === 1 ? "it" : "them"}</Link>
+        </p>
+      )}
+
       {buildings.length > 0 && (
         <section className="mt-8">
           <h2 className="text-xl font-semibold">Buildings</h2>
@@ -74,7 +84,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               const rentable = b.units.filter((u) => u.status !== "archived");
               const shops = rentable.filter(isCommercial).length;
               const occupied = b.units.filter((u) => u.status === "rented").length;
-              const vacant = b.units.filter((u) => u.status === "active").length;
+              const stays = rentable.filter(isBnb).length;
+              const vacant = b.units.filter((u) => u.status === "active" && !isBnb(u)).length;
               const pending = b.units.flatMap((u) => u.applications).filter((a) => a.status === "submitted").length;
               return (
                 <Link key={b.id} href={`/dashboard/buildings/${b.id}`} className="flex gap-4 rounded-xl border border-slate-200 p-4 hover:border-emerald-600">
@@ -89,8 +100,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                       {b.isDormitory ? (() => {
                         const beds = rentable.reduce((n, u) => n + (u.bedsTotal ?? 0), 0);
                         const taken = rentable.reduce((n, u) => n + Math.min(u.bedsTaken, u.bedsTotal ?? 0), 0);
-                        return <>{rentable.length - shops} rooms{shops ? ` + ${shops} commercial` : ""} · <span className="text-blue-800">{taken}/{beds} beds taken</span> · <span className="text-emerald-800">{beds - taken} free</span></>;
-                      })() : <>{rentable.length} units{shops ? ` (${shops} commercial)` : ""} · <span className="text-blue-800">{occupied} occupied</span> · <span className="text-emerald-800">{vacant} vacant</span></>}
+                        return <>{rentable.length - shops - stays} rooms{shops ? ` + ${shops} commercial` : ""}{stays ? ` + ${stays} B&B` : ""} · <span className="text-blue-800">{taken}/{beds} beds taken</span> · <span className="text-emerald-800">{beds - taken} free</span></>;
+                      })() : <>{rentable.length} units{shops || stays ? ` (${[shops ? `${shops} commercial` : "", stays ? `${stays} B&B` : ""].filter(Boolean).join(", ")})` : ""} · <span className="text-blue-800">{occupied} occupied</span> · <span className="text-emerald-800">{vacant} vacant</span></>}
                     </p>
                     {pending > 0 && <p className="mt-1 text-xs font-medium text-amber-800">{pending} new application{pending > 1 ? "s" : ""}</p>}
                   </div>
@@ -133,16 +144,20 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                       Taken down by Oopa · see why
                     </Link>
                   )}
-                  <Link href={`/dashboard/applications?property=${l.id}`} className="text-xs text-slate-500 underline hover:text-emerald-700">
-                    {l.applications.length} application{l.applications.length === 1 ? "" : "s"}
-                  </Link>
+                  {isBnb(l) ? (
+                    <Link href={`/dashboard/bookings?property=${l.id}`} className="text-xs text-slate-500 underline hover:text-emerald-700">Bookings</Link>
+                  ) : (
+                    <Link href={`/dashboard/applications?property=${l.id}`} className="text-xs text-slate-500 underline hover:text-emerald-700">
+                      {l.applications.length} application{l.applications.length === 1 ? "" : "s"}
+                    </Link>
+                  )}
                 </div>
                 <Link href={`/listings/${l.id}`} className="mt-1 block truncate font-semibold hover:text-emerald-700">{l.title}</Link>
                 <p className="text-sm text-slate-600">
-                  {formatPHP(l.monthlyRentPhp)}{l.bedsTotal != null ? "/bed" : ""}/mo · {[l.barangay, l.city, l.province].filter(Boolean).join(", ")}
+                  {priceLabel(l)} · {[l.barangay, l.city, l.province].filter(Boolean).join(", ")}
                 </p>
               </div>
-              <ListingActions id={l.id} status={l.status} beds={l.bedsTotal != null ? { total: l.bedsTotal, taken: l.bedsTaken } : null} />
+              <ListingActions id={l.id} bnb={isBnb(l)} status={l.status} beds={l.bedsTotal != null ? { total: l.bedsTotal, taken: l.bedsTaken } : null} />
             </li>
           ))}
         </ul>

@@ -26,6 +26,9 @@ Changing the schema: edit `src/db/schema.ts`, run `npm run db:generate`, then `n
 - `building`, `building_photo`: multi-unit buildings. Each unit is a `property` row with `building_id`, `unit_label` and `floor`; units inherit the building's address, photos and amenities.
   Units of type `commercial` (shops, offices) can sit in any building. Status `archived` on a unit means "not for rent": hidden and left out of unit counts, records kept. Units with applications, meter readings or tenants can't be deleted.
 - `meter_reading`: electricity/water sub-meter readings per unit, with usage, rate and charge saved at entry time. Utility terms (sub-metered, included, own meter, fixed fee) live on buildings (defaults) and units (overrides).
+- Bed and breakfast units: a `property` of type `bnb` has `nightly_rate_php` and `stay` settings (`src/lib/stay.ts`) instead of lease terms; its `monthly_rent_php` is kept for when it goes back to leasing.
+  `booking` holds stays and dates the host blocked. The guest signs the filled-in short-stay agreement when they ask, the host signs by confirming, and the text and price are frozen on the booking.
+  The `booking_no_overlap` constraint makes Postgres itself refuse double bookings. It needs the `btree_gist` extension (on Neon by default; on a VPS it's part of the standard `postgresql-contrib` files).
 - `property_photo`: photo URLs. Uploads go to Vercel Blob when `BLOB_READ_WRITE_TOKEN` is set, otherwise to `./.uploads` for local development.
 - `application`: a renter's application to a property; owners approve or reject.
 

@@ -170,8 +170,9 @@ export default function BuildingForm({ action, initial }: Props) {
             ) : (
               <Field label="Unit type">
                 <select className="input" name="type" defaultValue="apartment">
-                  {PROPERTY_TYPES.filter(([v]) => v !== "house" && v !== "townhouse").map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                  {PROPERTY_TYPES.filter(([v]) => v !== "house" && v !== "townhouse" && v !== "bnb").map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </select>
+                <span className="mt-1 block text-xs text-slate-500">Renting some units by the night? Create the building first, then tick them on the floor plan and choose “Use as B&amp;B”.</span>
               </Field>
             )}
             <Field label={dorm ? "Rent per bed, per month (₱)" : "Monthly rent (₱)"}>

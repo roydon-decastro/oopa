@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState, useTransition } from "react";
-import { addFloors, addUnit, deleteUnits, removeTopFloor, setUnitsRent, setUnitsStatus, type BuildingFormState } from "@/app/dashboard/buildings/actions";
+import { addFloors, addUnit, deleteUnits, removeTopFloor, setUnitsNightly, setUnitsRent, setUnitsStatus, type BuildingFormState } from "@/app/dashboard/buildings/actions";
 import { formatPHP } from "@/lib/format";
 import { adjustBeds } from "@/app/dashboard/actions";
 
@@ -13,6 +13,9 @@ type Unit = {
   status: "draft" | "active" | "rented" | "archived";
   removed?: boolean;
   commercial: boolean;
+  bnb: boolean;
+  nightlyRatePhp: number | null;
+  bookingRequests: number;
   monthlyRentPhp: number;
   bedrooms: number;
   pending: number;
@@ -27,12 +30,14 @@ const STYLE: Record<Unit["status"], string> = {
   archived: "border-dashed border-slate-300 bg-slate-100 opacity-70",
 };
 const LABEL: Record<Unit["status"], string> = { active: "Vacant · listed", rented: "Occupied", draft: "Not listed", archived: "Not for rent" };
+const BNB_LABEL: Record<Unit["status"], string> = { active: "Open for bookings", rented: "Occupied", draft: "Not listed", archived: "Not for rent" };
 const DORM_LABEL: Record<Unit["status"], string> = { active: "Has free beds · listed", rented: "Full", draft: "Not listed", archived: "Not for rent" };
 
 export default function UnitGrid({ buildingId, units, floorCount, dorm = false }: { buildingId: string; units: Unit[]; floorCount: number; dorm?: boolean }) {
   const word = dorm ? "room" : "unit";
   const [selected, setSelected] = useState<string[]>([]);
   const [rent, setRent] = useState("");
+  const [nightly, setNightly] = useState("");
   const [pending, start] = useTransition();
   const [addState, addAction, adding] = useActionState(
     (prev: BuildingFormState, fd: FormData) => addUnit(buildingId, prev, fd),
@@ -52,6 +57,9 @@ export default function UnitGrid({ buildingId, units, floorCount, dorm = false }
   // Units marked "not for rent" stay on record but don't count towards totals or occupancy.
   const rentable = units.filter((u) => u.status !== "archived");
   const shops = rentable.filter((u) => u.commercial);
+  // Bed and breakfast units are booked by the night, so they stay out of the monthly occupancy figures.
+  const stays = rentable.filter((u) => u.bnb).length;
+  const monthly = rentable.length - stays;
   const nameOf = (u: Unit) => `${u.commercial ? "unit" : word} ${u.unitLabel}`;
   const toggle = (id: string) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   const toggleFloor = (f: number) => {
@@ -64,11 +72,19 @@ export default function UnitGrid({ buildingId, units, floorCount, dorm = false }
     const { deleted, kept } = await deleteUnits(buildingId, selected);
     setNotice([
       deleted ? `Deleted ${deleted} unit${deleted === 1 ? "" : "s"}.` : "",
-      kept.length ? `Kept ${kept.join(", ")}: occupied, or with applications or meter readings on record. Mark ${kept.length === 1 ? "it" : "them"} “Not for rent” instead to hide ${kept.length === 1 ? "it" : "them"} and keep the records.` : "",
+      kept.length ? `Kept ${kept.join(", ")}: occupied, or with applications, bookings or meter readings on record. Mark ${kept.length === 1 ? "it" : "them"} “Not for rent” instead to hide ${kept.length === 1 ? "it" : "them"} and keep the records.` : "",
+    ].filter(Boolean).join(" "));
+  });
+  const useAsBnb = () => bulk(async () => {
+    const { changed, skipped } = await setUnitsNightly(buildingId, selected, Number(nightly));
+    setNightly("");
+    setNotice([
+      changed ? `${changed} unit${changed === 1 ? " is" : "s are"} now bed and breakfast. Click a unit to set its check-in times, fees and house rules, and list it to open bookings.` : "",
+      skipped.length ? `Skipped ${skipped.join(", ")}: occupied, rented per bed, or commercial.` : "",
     ].filter(Boolean).join(" "));
   });
   const counts = {
-    vacant: units.filter((u) => u.status === "active").length,
+    vacant: units.filter((u) => u.status === "active" && !u.bnb).length,
     occupied: units.filter((u) => u.status === "rented").length,
     draft: units.filter((u) => u.status === "draft").length,
   };
@@ -82,8 +98,9 @@ export default function UnitGrid({ buildingId, units, floorCount, dorm = false }
     <div>
       {dorm ? (
       <div className="flex flex-wrap gap-3 text-sm">
-        <Stat label="Rooms" value={rentable.length - shops.length} />
+        <Stat label="Rooms" value={rentable.length - shops.length - stays} />
         {shops.length > 0 && <Stat label="Commercial" value={shops.length} />}
+        {stays > 0 && <Stat label="Bed & breakfast" value={stays} />}
         <Stat label="Beds" value={beds} />
         <Stat label="Beds taken" value={bedsTaken} tone="text-blue-800" />
         <Stat label="Free beds listed" value={bedsListed} tone="text-emerald-800" />
@@ -93,10 +110,11 @@ export default function UnitGrid({ buildingId, units, floorCount, dorm = false }
       <div className="flex flex-wrap gap-3 text-sm">
         <Stat label="Units" value={rentable.length} />
         {shops.length > 0 && <Stat label="Commercial" value={shops.length} />}
+        {stays > 0 && <Stat label="Bed & breakfast" value={stays} />}
         <Stat label="Occupied" value={counts.occupied} tone="text-blue-800" />
         <Stat label="Vacant & listed" value={counts.vacant} tone="text-emerald-800" />
         <Stat label="Not listed" value={counts.draft} tone="text-slate-600" />
-        <Stat label="Occupancy" value={rentable.length ? `${Math.round((counts.occupied / rentable.length) * 100)}%` : "–"} />
+        <Stat label="Occupancy" value={monthly ? `${Math.round((counts.occupied / monthly) * 100)}%` : "–"} />
       </div>
       )}
 
@@ -115,6 +133,10 @@ export default function UnitGrid({ buildingId, units, floorCount, dorm = false }
               <input className="input w-28 py-1.5" type="number" min={1} placeholder={dorm ? "₱ per bed" : "Rent ₱"} value={rent} onChange={(e) => setRent(e.target.value)} />
               <button className="btn-outline px-3 py-1.5" disabled={pending || !(Number(rent) > 0)}
                 onClick={() => bulk(async () => { await setUnitsRent(buildingId, selected, Number(rent)); setRent(""); })}>Set rent</button>
+            </span>
+            <span className="flex items-center gap-1">
+              <input className="input w-28 py-1.5" type="number" min={1} placeholder="₱ per night" aria-label="Price per night" value={nightly} onChange={(e) => setNightly(e.target.value)} />
+              <button className="btn-outline px-3 py-1.5" disabled={pending || !(Number(nightly) > 0)} onClick={useAsBnb}>Use as B&amp;B</button>
             </span>
             {confirming ? (
               <span className="flex items-center gap-2">
@@ -157,8 +179,9 @@ export default function UnitGrid({ buildingId, units, floorCount, dorm = false }
                   <Link href={`/dashboard/properties/${u.id}/edit`} className="block">
                     <p className="text-lg font-bold">{u.unitLabel}</p>
                     {u.commercial && <p className="mb-0.5 w-fit rounded bg-violet-100 px-1.5 py-0.5 text-xs font-medium text-violet-800">Commercial</p>}
-                    <p className="text-xs font-medium text-slate-600">{u.removed ? "Taken down by Oopa" : (u.bedsTotal != null ? DORM_LABEL : LABEL)[u.status]}</p>
-                    <p className="mt-1 text-sm">{formatPHP(u.monthlyRentPhp)}{u.bedsTotal != null && <span className="text-xs text-slate-500">/bed</span>}</p>
+                    {u.bnb && <p className="mb-0.5 w-fit rounded bg-orange-100 px-1.5 py-0.5 text-xs font-medium text-orange-800">Bed &amp; breakfast</p>}
+                    <p className="text-xs font-medium text-slate-600">{u.removed ? "Taken down by Oopa" : (u.bnb ? BNB_LABEL : u.bedsTotal != null ? DORM_LABEL : LABEL)[u.status]}</p>
+                    <p className="mt-1 text-sm">{formatPHP(u.bnb ? u.nightlyRatePhp ?? 0 : u.monthlyRentPhp)}{u.bnb && <span className="text-xs text-slate-500">/night</span>}{u.bedsTotal != null && <span className="text-xs text-slate-500">/bed</span>}</p>
                     {u.bedsTotal == null && !u.commercial && <p className="text-xs text-slate-500">{u.bedrooms === 0 ? "Studio" : `${u.bedrooms} BR`}</p>}
                   </Link>
                   {u.bedsTotal != null && (
@@ -171,6 +194,11 @@ export default function UnitGrid({ buildingId, units, floorCount, dorm = false }
                         className="size-6 rounded border border-slate-300 bg-white disabled:opacity-40"
                         onClick={() => start(() => adjustBeds(u.id, 1))}>+</button>
                     </div>
+                  )}
+                  {u.bookingRequests > 0 && (
+                    <Link href={`/dashboard/bookings?property=${u.id}`} className="mt-1 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
+                      {u.bookingRequests} booking request{u.bookingRequests > 1 ? "s" : ""}
+                    </Link>
                   )}
                   {u.pending > 0 && (
                     <Link href={`/dashboard/applications?property=${u.id}`}

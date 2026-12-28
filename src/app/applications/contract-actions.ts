@@ -114,18 +114,20 @@ export async function markContractReviewed(applicationId: string) {
 
 export type TemplateState = { error?: string; saved?: boolean } | undefined;
 
-/** Saves the owner's contract template. "reset" goes back to Oopa's default. */
+/** Saves the owner's Contract of Lease template, or their short-stay agreement when kind is "bnb". "reset" goes back to Oopa's default. */
 export async function saveContractTemplate(_prev: TemplateState, formData: FormData): Promise<TemplateState> {
   const { user } = await requireOwner("/dashboard/contract-template");
+  const bnb = formData.get("kind") === "bnb";
+  const save = (text: string | null) => db.update(userTable).set(bnb ? { bnbTemplate: text } : { contractTemplate: text }).where(eq(userTable.id, user.id));
   if (formData.get("intent") === "reset") {
-    await db.update(userTable).set({ contractTemplate: null }).where(eq(userTable.id, user.id));
+    await save(null);
     revalidatePath("/dashboard/contract-template");
-    redirect("/dashboard/contract-template?reset=1");
+    redirect(`/dashboard/contract-template?reset=1${bnb ? "&type=bnb" : ""}`);
   }
   const template = String(formData.get("template") ?? "").replace(/\r\n/g, "\n").trim();
   if (template.length < 200) return { error: "Your template is empty or too short. Use Reset to Oopa default to start over." };
   if (template.length > MAX_CONTRACT_LENGTH) return { error: "Your template is too long." };
-  await db.update(userTable).set({ contractTemplate: template }).where(eq(userTable.id, user.id));
+  await save(template);
   revalidatePath("/dashboard/contract-template");
   return { saved: true };
 }

@@ -7,10 +7,13 @@ import { AMENITIES, FURNISHING, PROPERTY_TYPES, PROVINCES } from "@/lib/ph";
 import UtilityFields from "./UtilityFields";
 import type { Utility } from "@/lib/utilities";
 import { GENDER_OPTIONS } from "@/lib/dorm";
+import StayFields from "./StayFields";
 
 type Props = {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
   initial?: Property;
+  /** Type to start a new listing with. */
+  defaultType?: string;
   existingPhotoCount?: number;
   /** Set when editing a unit inside a building: title and address come from the building. */
   buildingName?: string;
@@ -18,13 +21,14 @@ type Props = {
   buildingUtilities?: Record<Utility, string | null>;
 };
 
-export default function PropertyForm({ action, initial, existingPhotoCount = 0, buildingName, buildingUtilities }: Props) {
+export default function PropertyForm({ action, initial, defaultType = "condo", existingPhotoCount = 0, buildingName, buildingUtilities }: Props) {
   const [state, formAction, pending] = useActionState(action, undefined);
   const [previews, setPreviews] = useState<string[]>([]);
   const p = initial;
-  const [type, setType] = useState<string>(p?.type ?? "condo");
+  const [type, setType] = useState<string>(p?.type ?? defaultType);
   const perBed = type === "bedspace";
   const commercial = type === "commercial";
+  const bnb = type === "bnb";
   const showRules = perBed || type === "room";
 
   return (
@@ -62,10 +66,11 @@ export default function PropertyForm({ action, initial, existingPhotoCount = 0, 
         </Field>
       </Section>
 
+      {bnb ? <StayFields initial={p} /> : (
       <Section title="Rent and terms">
         <Field label={perBed ? "Rent per bed, per month (₱)" : "Monthly rent (₱)"}>
           <input className="input" name="monthlyRentPhp" type="number" min={1} step="1" required
-            defaultValue={p?.monthlyRentPhp} placeholder={perBed ? "3000" : "25000"} />
+            defaultValue={p?.monthlyRentPhp || undefined} placeholder={perBed ? "3000" : "25000"} />
         </Field>
         <Field label="Minimum lease (months)">
           <input className="input" name="minLeaseMonths" type="number" min={1} max={120} defaultValue={p?.minLeaseMonths ?? 12} />
@@ -84,6 +89,7 @@ export default function PropertyForm({ action, initial, existingPhotoCount = 0, 
           Pets allowed
         </label>
       </Section>
+      )}
 
       {showRules && (
         <Section title={perBed ? "Beds and house rules" : "House rules"}>
@@ -158,8 +164,7 @@ export default function PropertyForm({ action, initial, existingPhotoCount = 0, 
         </div>
       </Section>
 
-
-      <Section title="Lease application terms">
+      {!bnb && <Section title="Lease application terms">
         <p className="-mt-1 text-sm text-slate-600 sm:col-span-2">
           Shown on the lease application form you send to a renter after you&apos;ve agreed. Advance and deposit amounts are added automatically.{buildingName ? " Leave blank to use the building\u2019s terms." : ""}
         </p>
@@ -173,9 +178,9 @@ export default function PropertyForm({ action, initial, existingPhotoCount = 0, 
           <textarea className="input min-h-32" name="leaseTerms" maxLength={5000} defaultValue={p?.leaseTerms ?? ""}
             placeholder={"No pets. No smoking (vaping and e-cigarettes included).\nNo parties outside the unit. No loud noise that disturbs other tenants.\nNo LPG tanks, electric stove only."} />
         </Field>
-      </Section>
+      </Section>}
 
-      <UtilityFields mode={buildingName ? "unit" : "property"} initial={p} buildingSummary={buildingUtilities} />
+      {!bnb && <UtilityFields mode={buildingName ? "unit" : "property"} initial={p} buildingSummary={buildingUtilities} />}
 
       <Section title={existingPhotoCount ? "Add more photos" : "Photos"}>
         <div className="sm:col-span-2">

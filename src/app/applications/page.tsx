@@ -58,11 +58,16 @@ export default async function MyApplications({ searchParams }: { searchParams: P
                 <Link href={`/listings/${a.property.id}`} className="mt-1 block font-semibold hover:text-emerald-700">{a.property.title}</Link>
                 <p className="text-sm text-slate-600">{formatPHP(a.property.monthlyRentPhp)}/mo · {a.property.city}, {a.property.province}</p>
                 <p className="mt-2 text-sm text-slate-700">{NEXT_STEP[a.status]}</p>
-                {a.contract?.sentAt && (
-                  <Link href={`/applications/${a.id}/contract`} className="btn mt-2 px-3 py-1.5 text-sm">
-                    📝 {a.contract.reviewedAt ? "View contract of lease" : "Review your contract of lease"}
-                  </Link>
-                )}
+                <div className="mt-2 flex flex-wrap gap-2 empty:hidden">
+                  {a.contract?.sentAt && (
+                    <Link href={`/applications/${a.id}/contract`} className="btn px-3 py-1.5 text-sm">
+                      📝 {a.contract.reviewedAt ? "View contract of lease" : "Review your contract of lease"}
+                    </Link>
+                  )}
+                  {a.status === "approved" && (
+                    <Link href={`/issues/new?property=${a.property.id}`} className="btn-outline px-3 py-1.5 text-sm">🛠 Report an issue</Link>
+                  )}
+                </div>
                 {a.lease && <Link href={`/applications/${a.id}/lease`} className="mt-1 block text-sm text-emerald-700 underline">View my lease application</Link>}
                 <p className="mt-1 text-xs text-slate-500">Applied {a.createdAt.toLocaleDateString("en-PH", { dateStyle: "medium" })}</p>
               </div>

@@ -104,6 +104,9 @@ export const applicationStatus = pgEnum("application_status", [
 //  blocked:   dates the host closed themselves (booked elsewhere, repairs); no guest
 export const bookingStatus = pgEnum("booking_status", ["requested", "confirmed", "declined", "cancelled", "blocked"]);
 
+// A renter's issue or request about the place they rent.
+export const issueStatus = pgEnum("issue_status", ["open", "in_progress", "resolved"]);
+
 // How a utility is charged to the tenant.
 //  submeter: owner reads the unit's sub-meter monthly and bills usage × rate
 //  included: part of the rent
@@ -340,6 +343,44 @@ export const booking = pgTable(
   ],
 );
 
+// Something a renter or guest raised with the owner: a repair, a complaint, a request.
+export const issue = pgTable(
+  "issue",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    propertyId: uuid("property_id").notNull().references(() => property.id, { onDelete: "cascade" }),
+    renterId: text("renter_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    status: issueStatus("status").notNull().default("open"),
+    // A key of ISSUE_CATEGORIES in src/lib/issue.ts.
+    category: text("category").notNull(),
+    urgent: boolean("urgent").notNull().default(false),
+    title: text("title").notNull(),
+    description: text("description").notNull(),
+    photos: text("photos").array().notNull().default([]),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().$onUpdate(() => new Date()).notNull(),
+  },
+  (t) => [
+    index("issue_property_idx").on(t.propertyId, t.status),
+    index("issue_renter_idx").on(t.renterId),
+  ],
+);
+
+// The conversation on an issue. A row is a reply (body and photos) or a status change (status), never both.
+export const issueMessage = pgTable(
+  "issue_message",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    issueId: uuid("issue_id").notNull().references(() => issue.id, { onDelete: "cascade" }),
+    authorId: text("author_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    body: text("body").notNull().default(""),
+    photos: text("photos").array().notNull().default([]),
+    status: issueStatus("status"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [index("issue_message_issue_idx").on(t.issueId, t.createdAt)],
+);
+
 export const meterReading = pgTable(
   "meter_reading",
   {
@@ -391,6 +432,16 @@ export const propertyRelations = relations(property, ({ one, many }) => ({
   applications: many(application),
   readings: many(meterReading),
   bookings: many(booking),
+  issues: many(issue),
+}));
+export const issueRelations = relations(issue, ({ one, many }) => ({
+  property: one(property, { fields: [issue.propertyId], references: [property.id] }),
+  renter: one(user, { fields: [issue.renterId], references: [user.id] }),
+  messages: many(issueMessage),
+}));
+export const issueMessageRelations = relations(issueMessage, ({ one }) => ({
+  issue: one(issue, { fields: [issueMessage.issueId], references: [issue.id] }),
+  author: one(user, { fields: [issueMessage.authorId], references: [user.id] }),
 }));
 export const bookingRelations = relations(booking, ({ one }) => ({
   property: one(property, { fields: [booking.propertyId], references: [property.id] }),

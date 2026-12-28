@@ -29,6 +29,8 @@ Changing the schema: edit `src/db/schema.ts`, run `npm run db:generate`, then `n
 - Bed and breakfast units: a `property` of type `bnb` has `nightly_rate_php` and `stay` settings (`src/lib/stay.ts`) instead of lease terms; its `monthly_rent_php` is kept for when it goes back to leasing.
   `booking` holds stays and dates the host blocked. The guest signs the filled-in short-stay agreement when they ask, the host signs by confirming, and the text and price are frozen on the booking.
   The `booking_no_overlap` constraint makes Postgres itself refuse double bookings. It needs the `btree_gist` extension (on Neon by default; on a VPS it's part of the standard `postgresql-contrib` files).
+- `issue`, `issue_message`: what a renter or guest raises with the owner (repairs, complaints, requests), with replies and status changes.
+  Only someone with an approved application or a confirmed booking for the unit can raise one (`src/lib/issue-access.ts`). Their photos are URLs in the `photos` columns.
 - `property_photo`: photo URLs. Uploads go to Vercel Blob when `BLOB_READ_WRITE_TOKEN` is set, otherwise to `./.uploads` for local development.
 - `application`: a renter's application to a property; owners approve or reject.
 

@@ -3,7 +3,8 @@ import { notFound, redirect } from "next/navigation";
 import { desc, eq } from "drizzle-orm";
 import ChecklistForm, { type MeterInfo } from "@/components/ChecklistForm";
 import { db } from "@/db";
-import { leaseApplication, leaseContract, meterReading } from "@/db/schema";
+import { leaseApplication, leaseContract, meterReading, user as userTable } from "@/db/schema";
+import { billSettingsOf } from "@/lib/bill";
 import { ContractFields } from "@/lib/contract";
 import type { LeaseTerms } from "@/lib/lease";
 import { KIND_LABEL, checklistPath, defaultItems, itemsOf, kindOf, settlementOf } from "@/lib/inspection";
@@ -32,6 +33,8 @@ export default async function EditChecklist({ params }: { params: Promise<{ id: 
   const items = saved.length ? saved : before.length ? before.map((i) => ({ ...i, condition: "" as const, note: "", costPhp: null })) : defaultItems(t.property);
 
   const last = await db.query.meterReading.findMany({ where: eq(meterReading.propertyId, t.property.id), orderBy: desc(meterReading.readingDate) });
+  const me = await db.query.user.findFirst({ where: eq(userTable.id, user.id), columns: { billSettings: true } });
+  const settings = billSettingsOf(me?.billSettings);
   const meter = (u: Utility): MeterInfo => {
     const metered = isMetered(t.property, u);
     const own = u === "electricity" ? row?.electricityMeterReadingId : row?.waterMeterReadingId;
@@ -39,7 +42,7 @@ export default async function EditChecklist({ params }: { params: Promise<{ id: 
     const first = moveIn && (u === "electricity" ? moveIn.electricityReading : moveIn.waterReading);
     const terms = effectiveTerms(t.property, t.property.building, u);
     return {
-      bill: metered && prev ? { from: prev.reading, ratePhp: terms.ratePhp, minimumPhp: terms.minimumPhp } : null,
+      bill: metered && prev ? { from: prev.reading, ratePhp: terms.ratePhp, minimumPhp: terms.minimumPhp, extras: settings[u] } : null,
       metered, meterNo: u === "electricity" ? t.property.electricMeterNo : t.property.waterMeterNo,
       reading: (u === "electricity" ? row?.electricityReading : row?.waterReading) ?? null,
       hint: [

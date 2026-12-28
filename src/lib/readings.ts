@@ -1,13 +1,16 @@
 import "server-only";
 import { and, desc, eq, gt, lt, ne } from "drizzle-orm";
 import { db } from "@/db";
-import { meterReading, type Building, type Property } from "@/db/schema";
+import { meterReading, user, type Building, type Property } from "@/db/schema";
+import { billSettingsOf, extraCharges } from "./bill";
+import { addDays } from "./stay";
 import { charge, effectiveTerms, type Utility } from "./utilities";
 
 export type ReadingUnit = Property & { building?: Building | null };
 
 /**
- * The row for a new reading. Usage = this reading − the previous one; charge = usage × the unit's current rate.
+ * The row for a new reading. Usage = this reading − the previous one; charge = usage × the unit's current rate,
+ * plus the owner's extra charges.
  * A `starting` reading only sets the point the next one counts from: nothing used before it is charged.
  * `later` is the date of a reading already taken after this one. `ignoreId` is a reading this one replaces.
  */
@@ -22,11 +25,15 @@ export async function nextReading(u: ReadingUnit, utility: Utility, readingDate:
   const from = opts.starting ? undefined : prev;
   const terms = effectiveTerms(u, u.building, utility);
   const consumption = from ? Math.round((reading - from.reading) * 100) / 100 : null;
+  const amountPhp = consumption != null ? charge(consumption, terms) : null;
+  const owner = amountPhp == null ? null : await db.query.user.findFirst({ where: eq(user.id, u.ownerId), columns: { billSettings: true } });
+  const settings = billSettingsOf(owner?.billSettings);
   return {
     values: {
       propertyId: u.id, utility, readingDate, reading,
       previousReading: from?.reading ?? null, previousDate: from?.readingDate ?? null,
-      consumption, ratePhp: terms.ratePhp, amountPhp: consumption != null ? charge(consumption, terms) : null,
+      consumption, ratePhp: terms.ratePhp, amountPhp,
+      ...extraCharges(amountPhp ?? 0, settings[utility]), dueDate: amountPhp != null ? addDays(readingDate, settings.dueDays) : null,
     },
   };
 }

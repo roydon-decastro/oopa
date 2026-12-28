@@ -73,6 +73,7 @@ async function planReading(t: Tenancy, kind: InspectionKind, utility: Utility, d
     // Later bills count from this reading, so it can't change under them.
     const after = await nextReading(t.property, utility, linked.readingDate, linked.reading, { ignoreId: linked.id });
     if (after.later) return { error: `The ${utility} reading and date can't change: there's a later reading (${after.later}) in Utility bills that was charged from it. Delete that one first.` };
+    if (linked.paidAt) return { error: `The ${utility} reading and date can't change: its bill is already marked as paid. Undo the payment on the bill first.` };
     plan.remove = true;
     if (!metered || reading == null) return plan;
   }

@@ -91,7 +91,7 @@ export default function MeterEntry({ utility, rows, action, date }: {
             })}
           </tbody>
           <tfoot className="bg-slate-50">
-            <tr><td className="p-3 font-semibold" colSpan={4}>Total to collect</td><td className="p-3 text-right font-bold">{formatPHP2(total)}</td></tr>
+            <tr><td className="p-3 font-semibold" colSpan={4}>Total usage charges</td><td className="p-3 text-right font-bold">{formatPHP2(total)}</td></tr>
           </tfoot>
         </table>
       </div>

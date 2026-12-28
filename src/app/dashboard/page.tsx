@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { and, asc, count, desc, eq, gte, isNotNull, isNull, ne, notExists } from "drizzle-orm";
 import { db } from "@/db";
-import { application, booking, building, buildingPhoto, inspection, issue, moveOut, property, propertyPhoto, user as userTable } from "@/db/schema";
+import { application, booking, building, buildingPhoto, inspection, issue, meterReading, moveOut, property, propertyPhoto, user as userTable } from "@/db/schema";
 import { requireOwner } from "@/lib/session";
 import { savePhone } from "./actions";
 import { priceLabel } from "@/lib/format";
@@ -47,6 +47,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
   const [{ requests }] = await db.select({ requests: count() }).from(booking).innerJoin(property, eq(property.id, booking.propertyId))
     .where(and(eq(property.ownerId, user.id), eq(booking.status, "requested"), gte(booking.checkIn, todayPH())));
+  // One payment can settle several bills, so count payments, not bills.
+  const payments = await db.selectDistinct({ unit: meterReading.propertyId, utility: meterReading.utility, paidAt: meterReading.paidAt }).from(meterReading)
+    .innerJoin(property, eq(property.id, meterReading.propertyId))
+    .where(and(eq(property.ownerId, user.id), isNotNull(meterReading.paidAt), isNull(meterReading.confirmedAt)));
   const issues = await db.select({ status: issue.status, urgent: issue.urgent }).from(issue).innerJoin(property, eq(property.id, issue.propertyId))
     .where(and(eq(property.ownerId, user.id), ne(issue.status, "resolved")));
   const newIssues = issues.filter((i) => i.status === "open").length;
@@ -87,6 +91,12 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       {requests > 0 && (
         <p className="mt-6 rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-900">
           {requests} booking request{requests === 1 ? " needs" : "s need"} your answer. <Link href="/dashboard/bookings" className="font-medium underline">Review {requests === 1 ? "it" : "them"}</Link>
+        </p>
+      )}
+
+      {payments.length > 0 && (
+        <p className="mt-6 rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          {payments.length} utility bill payment{payments.length === 1 ? "" : "s"} to confirm. <Link href="/dashboard/bills" className="font-medium underline">Review {payments.length === 1 ? "it" : "them"}</Link>
         </p>
       )}
 

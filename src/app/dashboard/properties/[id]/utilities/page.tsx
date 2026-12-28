@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { and, desc, eq } from "drizzle-orm";
-import { db } from "@/db";
-import { meterReading, property } from "@/db/schema";
+import BillStatusBadge from "@/components/BillStatusBadge";
+import { ownerUnits } from "@/lib/bill-access";
 import { requireOwner } from "@/lib/session";
 import MeterEntry from "@/components/MeterEntry";
 import DeleteReadingButton from "@/components/DeleteReadingButton";
@@ -19,10 +18,7 @@ export default async function PropertyUtilities({ params, searchParams }: {
   const date = validDate((await searchParams).date);
   const { user } = await requireOwner(`/dashboard/properties/${id}/utilities`);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  const p = await db.query.property.findFirst({
-    where: and(eq(property.id, id), eq(property.ownerId, user.id)),
-    with: { building: true, readings: { orderBy: desc(meterReading.readingDate) } },
-  });
+  const [p] = await ownerUnits(user.id, id);
   if (!p) notFound();
   const name = p.building ? `${p.building.name} · Unit ${p.unitLabel}` : p.title;
   const months = [...new Set(p.readings.filter((r) => r.amountPhp != null).map((r) => r.readingDate.slice(0, 7)))];
@@ -41,10 +37,14 @@ export default async function PropertyUtilities({ params, searchParams }: {
       </Link>
       <h1 className="mt-2 text-3xl font-bold">Utility bills</h1>
       <p className="text-slate-600">{name}</p>
+      <p className="mt-2 text-sm text-slate-600">
+        The renter sees each bill as soon as you save its reading. <Link className="text-emerald-700 underline" href="/dashboard/bills">All bills</Link>{" · "}
+        <Link className="text-emerald-700 underline" href="/dashboard/bills/settings">Bill settings</Link>
+      </p>
 
       {months.length > 0 && (
         <div className="mt-6 rounded-xl bg-emerald-50 p-4 text-sm">
-          <strong>Statements for the tenant:</strong>{" "}
+          <strong>Monthly statements, electricity and water together:</strong>{" "}
           {months.map((m, i) => (
             <span key={m}>{i > 0 && " · "}
               <Link className="text-emerald-800 underline" href={`/dashboard/properties/${p.id}/utilities/statement?month=${m}`}>
@@ -67,21 +67,25 @@ export default async function PropertyUtilities({ params, searchParams }: {
               <div className="mt-4"><MeterEntry utility={utility} date={date} rows={rows} action={saveReadings.bind(null, [p.id])} /></div>
               {history.length > 0 && (
                 <div className="mt-6 overflow-x-auto rounded-xl border border-slate-200">
-                  <table className="w-full min-w-[560px] text-left text-sm">
+                  <table className="w-full min-w-[720px] text-left text-sm">
                     <thead className="bg-slate-50 text-slate-600">
-                      <tr><th className="p-3">Date</th><th className="p-3">Reading</th><th className="p-3">Used</th><th className="p-3">Rate</th><th className="p-3 text-right">Charge</th><th className="p-3"></th></tr>
+                      <tr><th className="p-3">Date</th><th className="p-3">Reading</th><th className="p-3">Used</th><th className="p-3">Rate</th><th className="p-3 text-right">Bill</th><th className="p-3">Status</th><th className="p-3"></th></tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200">
-                      {history.map((r, i) => (
+                      {history.map((r, i) => {
+                        const b = p.bills.find((x) => x.id === r.id);
+                        return (
                         <tr key={r.id}>
                           <td className="p-3">{r.readingDate}</td>
                           <td className="p-3">{r.reading.toLocaleString("en-PH")}</td>
                           <td className="p-3">{r.consumption != null ? `${r.consumption.toLocaleString("en-PH")} ${UNIT[utility]}` : <span className="text-xs text-slate-500">Starting reading</span>}</td>
                           <td className="p-3">{r.ratePhp != null ? formatRate(r.ratePhp) : "—"}</td>
-                          <td className="p-3 text-right font-medium">{r.amountPhp != null ? formatPHP2(r.amountPhp) : "—"}</td>
-                          <td className="p-3 text-right">{i === 0 && <DeleteReadingButton id={r.id} />}</td>
+                          <td className="p-3 text-right font-medium">{b ? <Link className="text-emerald-700 underline" href={`/bills/${b.id}`}>{formatPHP2(b.chargesPhp)}</Link> : "—"}</td>
+                          <td className="p-3">{b && <BillStatusBadge status={b.status} isOwner />}</td>
+                          <td className="p-3 text-right">{i === 0 && !r.paidAt && <DeleteReadingButton id={r.id} />}</td>
                         </tr>
-                      ))}
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>

@@ -15,6 +15,7 @@ import { auth } from "@/lib/auth";
 import { parseBeds, parseRules, statusForBeds } from "@/lib/dorm";
 import { parseLeaseTerms } from "@/lib/lease";
 import { MAX_FLOORS, unitTitle } from "@/lib/units";
+import { inspectionPhotoUrls } from "@/lib/inspection-access";
 import { issuePhotoUrls } from "@/lib/issue-access";
 import { openStays } from "@/lib/booking";
 import { parseStay, vacantFromProblem } from "@/lib/stay";
@@ -225,9 +226,9 @@ export async function deleteProperty(id: string): Promise<FormState> {
   const { user: me } = await requireOwner();
   const row = await ownedProperty(id, me.id);
   if (await openStays({ propertyId: id })) return { error: "Guests have confirmed bookings here. Cancel those bookings first." };
-  const issuePhotos = await issuePhotoUrls({ propertyId: id });
+  const tenantPhotos = (await Promise.all([issuePhotoUrls({ propertyId: id }), inspectionPhotoUrls({ propertyId: id })])).flat();
   await db.delete(property).where(eq(property.id, id));
-  await Promise.all([...row.photos.map((p) => p.url), ...issuePhotos].map(removeFile));
+  await Promise.all([...row.photos.map((p) => p.url), ...tenantPhotos].map(removeFile));
   revalidatePath("/dashboard");
 }
 

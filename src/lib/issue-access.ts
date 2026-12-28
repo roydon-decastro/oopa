@@ -1,19 +1,25 @@
 import "server-only";
-import { and, desc, eq, gte } from "drizzle-orm";
+import { and, desc, eq, gte, isNotNull, lt, notExists } from "drizzle-orm";
 import { db } from "@/db";
-import { application, booking, issue, issueMessage, property } from "@/db/schema";
+import { application, booking, inspection, issue, issueMessage, property } from "@/db/schema";
 import { isUuid } from "./booking";
 import { addDays, todayPH } from "./stay";
 
 /** Guests can still raise an issue this many days after checking out, e.g. for a deposit or something left behind. */
 const DAYS_AFTER_STAY = 7;
+/** Longer for a lease: its deposit is often returned a month after the move-out inspection. */
+const DAYS_AFTER_LEASE = 60;
 
-/** The places a user rents, so can raise issues about: approved applications, and confirmed stays until a week after check-out. */
+/** The places a user rents, so can raise issues about: approved applications until 60 days after the move-out inspection, and confirmed stays until a week after check-out. */
 export async function rentedUnits(userId: string) {
   const cols = { id: property.id, title: property.title };
   const [leases, stays] = await Promise.all([
     db.select(cols).from(application).innerJoin(property, eq(property.id, application.propertyId))
-      .where(and(eq(application.renterId, userId), eq(application.status, "approved"))).orderBy(desc(application.createdAt)),
+      .where(and(eq(application.renterId, userId), eq(application.status, "approved"), notExists(
+        db.select({ id: inspection.id }).from(inspection).where(and(
+          eq(inspection.applicationId, application.id), eq(inspection.kind, "move_out"), isNotNull(inspection.sentAt), lt(inspection.inspectedOn, addDays(todayPH(), -DAYS_AFTER_LEASE)),
+        )),
+      ))).orderBy(desc(application.createdAt)),
     db.select(cols).from(booking).innerJoin(property, eq(property.id, booking.propertyId))
       .where(and(eq(booking.guestId, userId), eq(booking.status, "confirmed"), gte(booking.checkOut, addDays(todayPH(), -DAYS_AFTER_STAY)))),
   ]);

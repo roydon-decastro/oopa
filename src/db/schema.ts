@@ -107,6 +107,9 @@ export const bookingStatus = pgEnum("booking_status", ["requested", "confirmed",
 // A renter's issue or request about the place they rent.
 export const issueStatus = pgEnum("issue_status", ["open", "in_progress", "resolved"]);
 
+// A check of the unit's condition with the renter, when they move in and when they move out.
+export const inspectionKind = pgEnum("inspection_kind", ["move_in", "move_out"]);
+
 // How a utility is charged to the tenant.
 //  submeter: owner reads the unit's sub-meter monthly and bills usage × rate
 //  included: part of the rent
@@ -402,6 +405,66 @@ export const meterReading = pgTable(
   ],
 );
 
+// The move-in and move-out checklists the owner fills in for an approved application. At most one of each.
+// The renter can read it once sent, then confirms it or says what's different.
+export const inspection = pgTable(
+  "inspection",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    applicationId: uuid("application_id").notNull().references(() => application.id, { onDelete: "cascade" }),
+    kind: inspectionKind("kind").notNull(),
+    inspectedOn: date("inspected_on"),
+    // InspectionItem[] in src/lib/inspection.ts. Empty until the owner first saves.
+    items: jsonb("items").notNull().default([]),
+    notes: text("notes").notNull().default(""),
+    // Move-out only: the deposit and what is taken from it (Settlement in src/lib/inspection.ts). Repair costs are on the items.
+    settlement: jsonb("settlement"),
+    electricityReading: numeric("electricity_reading", { precision: 12, scale: 2, mode: "number" }),
+    waterReading: numeric("water_reading", { precision: 12, scale: 2, mode: "number" }),
+    // The rows these readings made in Utility bills, for sub-metered units.
+    electricityMeterReadingId: uuid("electricity_meter_reading_id").references(() => meterReading.id, { onDelete: "set null" }),
+    waterMeterReadingId: uuid("water_meter_reading_id").references(() => meterReading.id, { onDelete: "set null" }),
+    // Set again on every change to a sent checklist, which also clears the renter's answer.
+    sentAt: timestamp("sent_at"),
+    confirmedAt: timestamp("confirmed_at"),
+    renterNote: text("renter_note"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().$onUpdate(() => new Date()).notNull(),
+  },
+  (t) => [unique("inspection_application_kind_uq").on(t.applicationId, t.kind)],
+);
+
+// Uploaded one at a time while the owner fills in the checklist. item_key is an item's key, or a METER_KEY.
+export const inspectionPhoto = pgTable(
+  "inspection_photo",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    inspectionId: uuid("inspection_id").notNull().references(() => inspection.id, { onDelete: "cascade" }),
+    itemKey: text("item_key").notNull(),
+    url: text("url").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [index("inspection_photo_inspection_idx").on(t.inspectionId, t.createdAt)],
+);
+
+// A renter's notice that they're ending their rent, and the time for the move-out inspection. One per application.
+// Whoever didn't propose the time agrees to it; proposing another time clears agreed_at.
+export const moveOut = pgTable("move_out", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  applicationId: uuid("application_id").notNull().unique().references(() => application.id, { onDelete: "cascade" }),
+  moveOutDate: date("move_out_date").notNull(),
+  reason: text("reason").notNull().default(""),
+  inspectionDate: date("inspection_date").notNull(),
+  inspectionTime: text("inspection_time").notNull(), // "14:00", Philippine time
+  proposedByOwner: boolean("proposed_by_owner").notNull().default(false),
+  // The owner's message with the time they proposed.
+  ownerNote: text("owner_note").notNull().default(""),
+  agreedAt: timestamp("agreed_at"),
+  cancelledAt: timestamp("cancelled_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().$onUpdate(() => new Date()).notNull(),
+});
+
 // ---------- Relations ----------
 
 export const userRelations = relations(user, ({ many }) => ({
@@ -453,11 +516,23 @@ export const meterReadingRelations = relations(meterReading, ({ one }) => ({
 export const propertyPhotoRelations = relations(propertyPhoto, ({ one }) => ({
   property: one(property, { fields: [propertyPhoto.propertyId], references: [property.id] }),
 }));
-export const applicationRelations = relations(application, ({ one }) => ({
+export const applicationRelations = relations(application, ({ one, many }) => ({
   property: one(property, { fields: [application.propertyId], references: [property.id] }),
   renter: one(user, { fields: [application.renterId], references: [user.id] }),
   lease: one(leaseApplication, { fields: [application.id], references: [leaseApplication.applicationId] }),
   contract: one(leaseContract, { fields: [application.id], references: [leaseContract.applicationId] }),
+  inspections: many(inspection),
+  moveOut: one(moveOut, { fields: [application.id], references: [moveOut.applicationId] }),
+}));
+export const inspectionRelations = relations(inspection, ({ one, many }) => ({
+  application: one(application, { fields: [inspection.applicationId], references: [application.id] }),
+  photos: many(inspectionPhoto),
+}));
+export const inspectionPhotoRelations = relations(inspectionPhoto, ({ one }) => ({
+  inspection: one(inspection, { fields: [inspectionPhoto.inspectionId], references: [inspection.id] }),
+}));
+export const moveOutRelations = relations(moveOut, ({ one }) => ({
+  application: one(application, { fields: [moveOut.applicationId], references: [application.id] }),
 }));
 
 export const leaseContractRelations = relations(leaseContract, ({ one }) => ({

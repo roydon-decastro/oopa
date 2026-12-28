@@ -4,6 +4,8 @@ import { db } from "@/db";
 import { application, propertyPhoto } from "@/db/schema";
 import { requireUser } from "@/lib/session";
 import { formatPHP } from "@/lib/format";
+import { checklistPath, slotLabel, waitingFor } from "@/lib/inspection";
+import { shortDate } from "@/lib/stay";
 import { APP_STATUS } from "@/lib/status";
 import WithdrawButton from "@/components/WithdrawButton";
 
@@ -26,6 +28,8 @@ export default async function MyApplications({ searchParams }: { searchParams: P
     with: {
       lease: { columns: { id: true } },
       contract: { columns: { sentAt: true, reviewedAt: true } },
+      inspections: { columns: { kind: true, sentAt: true, confirmedAt: true, renterNote: true } },
+      moveOut: true,
       property: {
         columns: { id: true, title: true, monthlyRentPhp: true, city: true, province: true },
         with: { photos: { orderBy: asc(propertyPhoto.position), limit: 1 } },
@@ -45,7 +49,11 @@ export default async function MyApplications({ searchParams }: { searchParams: P
         </div>
       ) : (
         <ul className="mt-8 space-y-4">
-          {apps.map((a) => (
+          {apps.map((a) => {
+            const sent = (kind: "move_in" | "move_out") => a.inspections.find((i) => i.kind === kind && i.sentAt);
+            const moveIn = sent("move_in"), moveOut = sent("move_out");
+            const leaving = a.moveOut && !a.moveOut.cancelledAt ? a.moveOut : null;
+            return (
             <li key={a.id} className="flex flex-col gap-4 rounded-xl border border-slate-200 p-4 sm:flex-row">
               <Link href={`/listings/${a.property.id}`} className="aspect-[4/3] w-full shrink-0 overflow-hidden rounded-lg bg-slate-100 sm:w-36">
                 {a.property.photos[0] && (
@@ -57,12 +65,22 @@ export default async function MyApplications({ searchParams }: { searchParams: P
                 <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${APP_STATUS[a.status].style}`}>{APP_STATUS[a.status].label}</span>
                 <Link href={`/listings/${a.property.id}`} className="mt-1 block font-semibold hover:text-emerald-700">{a.property.title}</Link>
                 <p className="text-sm text-slate-600">{formatPHP(a.property.monthlyRentPhp)}/mo · {a.property.city}, {a.property.province}</p>
-                <p className="mt-2 text-sm text-slate-700">{NEXT_STEP[a.status]}</p>
+                <p className="mt-2 text-sm text-slate-700">
+                  {moveOut ? "The move-out inspection is done."
+                    : leaving ? `Moving out on ${shortDate(leaving.moveOutDate)}. ${leaving.agreedAt ? `Inspection on ${slotLabel(leaving)}.` : waitingFor(leaving) === "renter" ? "The owner proposed another inspection time." : "Waiting for the owner to agree to the inspection time."}`
+                    : moveIn ? (moveIn.confirmedAt ? "You're all moved in." : "Check the move-in checklist and confirm it.") : NEXT_STEP[a.status]}
+                </p>
                 <div className="mt-2 flex flex-wrap gap-2 empty:hidden">
                   {a.contract?.sentAt && (
                     <Link href={`/applications/${a.id}/contract`} className="btn px-3 py-1.5 text-sm">
                       📝 {a.contract.reviewedAt ? "View contract of lease" : "Review your contract of lease"}
                     </Link>
+                  )}
+                  {([["move_in", "Move-in checklist", moveIn], ["move_out", "Move-out checklist", moveOut]] as const).map(([kind, label, i]) => i && (
+                    <Link key={kind} href={checklistPath(a.id, kind)} className={`${i.confirmedAt ? "btn-outline" : "btn"} px-3 py-1.5 text-sm`}>📋 {i.confirmedAt ? label : `Check the ${label.toLowerCase()}`}</Link>
+                  ))}
+                  {a.status === "approved" && !moveOut && (
+                    <Link href={`/applications/${a.id}/move-out`} className={`${leaving && waitingFor(leaving) === "renter" ? "btn" : "btn-outline"} px-3 py-1.5 text-sm`}>📦 {leaving ? "View my move-out" : "Move out"}</Link>
                   )}
                   {a.status === "approved" && (
                     <Link href={`/issues/new?property=${a.property.id}`} className="btn-outline px-3 py-1.5 text-sm">🛠 Report an issue</Link>
@@ -73,7 +91,8 @@ export default async function MyApplications({ searchParams }: { searchParams: P
               </div>
               {(a.status === "submitted" || a.status === "reviewing") && <WithdrawButton id={a.id} />}
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
     </main>

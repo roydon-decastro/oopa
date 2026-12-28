@@ -2,28 +2,7 @@
 
 import { useState } from "react";
 import { MAX_ISSUE_PHOTOS } from "@/lib/issue";
-
-const MAX_SIDE = 1600;
-
-/** Scales a phone photo down before upload. This also drops its location data. Falls back to the original file. */
-async function shrink(file: File): Promise<File> {
-  try {
-    const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(bitmap.width * scale);
-    canvas.height = Math.round(bitmap.height * scale);
-    const ctx = canvas.getContext("2d")!;
-    ctx.fillStyle = "#fff"; // transparent PNGs would turn black as JPG
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    bitmap.close();
-    const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", 0.82));
-    return blob ? new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" }) : file;
-  } catch {
-    return file;
-  }
-}
+import { shrinkPhoto } from "@/lib/shrink-photo";
 
 /** Photo picker for issues and replies. `onBusy` is true while photos are being prepared. */
 export default function IssuePhotoInput({ onBusy }: { onBusy: (busy: boolean) => void }) {
@@ -42,7 +21,7 @@ export default function IssuePhotoInput({ onBusy }: { onBusy: (busy: boolean) =>
     }
     if (!files.length) return;
     onBusy(true);
-    const small = await Promise.all(files.map(shrink));
+    const small = await Promise.all(files.map(shrinkPhoto));
     const list = new DataTransfer();
     small.forEach((f) => list.items.add(f));
     input.files = list.files;

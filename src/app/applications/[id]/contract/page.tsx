@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { application } from "@/db/schema";
+import { onOwnersSide } from "@/lib/manage";
 import { requireUser } from "@/lib/session";
 import ContractText from "@/components/ContractText";
 import { ContractFields, fillContract } from "@/lib/contract";
@@ -31,9 +32,9 @@ export default async function ContractView({ params, searchParams }: {
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const row = await db.query.application.findFirst({
     where: eq(application.id, id),
-    with: { contract: true, property: { columns: { title: true, ownerId: true } }, renter: { columns: { name: true, phone: true } } },
+    with: { contract: true, property: { columns: { title: true } }, renter: { columns: { name: true, phone: true } } },
   });
-  const isOwner = row?.property.ownerId === user.id;
+  const isOwner = !!row && await onOwnersSide(user.id, row);
   if (!row || (row.renterId !== user.id && !isOwner)) notFound();
   const c = row.contract;
   if (!c) {

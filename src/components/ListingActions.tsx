@@ -8,7 +8,7 @@ import CopyApplyLink from "./CopyApplyLink";
 
 type Status = "draft" | "active" | "rented" | "archived";
 
-export default function ListingActions({ id, status, beds, bnb = false, vacantFrom = null }: { id: string; status: Status; bnb?: boolean; vacantFrom?: string | null; beds?: { total: number; taken: number } | null }) {
+export default function ListingActions({ id, status, isOwner, beds, bnb = false, vacantFrom = null }: { id: string; status: Status; isOwner: boolean; bnb?: boolean; vacantFrom?: string | null; beds?: { total: number; taken: number } | null }) {
   const [pending, start] = useTransition();
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState("");
@@ -34,6 +34,7 @@ export default function ListingActions({ id, status, beds, bnb = false, vacantFr
   return (
     <div className={`flex flex-wrap gap-2 text-sm sm:max-w-xs sm:justify-end lg:max-w-md ${pending ? "opacity-50" : ""}`}>
       <Link href={`/dashboard/properties/${id}/edit`} className="btn-outline px-3 py-1.5">Edit</Link>
+      <Link href={`/dashboard/properties/${id}/managers`} className="btn-outline px-3 py-1.5">Managers</Link>
       {status !== "archived" && !bnb && <CopyApplyLink propertyId={id} compact />}
       {beds && (
         <span className="flex items-center gap-1 rounded-md border border-slate-300 px-2">
@@ -60,7 +61,7 @@ export default function ListingActions({ id, status, beds, bnb = false, vacantFr
         <button className="btn-outline px-3 py-1.5" disabled={pending} onClick={() => setPosting(true)}>{status === "rented" && vacantFrom ? "Change date" : "Occupied, available from…"}</button>
       ))}
       {status === "rented" && vacantFrom && <button className="btn-outline px-3 py-1.5" disabled={pending} onClick={() => post("")}>Hide from renters</button>}
-      {confirming ? (
+      {!isOwner ? null : confirming ? (
         <span className="flex items-center gap-2">
           <button className="rounded-md bg-red-600 px-3 py-1.5 text-white" disabled={pending}
             onClick={() => start(async () => { setError((await deleteProperty(id))?.error ?? ""); setConfirming(false); })}>Confirm delete</button>

@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { asc, eq, inArray } from "drizzle-orm";
+import { and, asc, inArray, isNull, ne, or } from "drizzle-orm";
 import BlockDatesForm from "@/components/BlockDatesForm";
 import BookingActions from "@/components/BookingActions";
 import { db } from "@/db";
 import { booking, property } from "@/db/schema";
+import { manages } from "@/lib/manage";
 import { requireOwner } from "@/lib/session";
 import { formatPHP } from "@/lib/format";
 import { addDays, bookingLabel, nightsLabel, shortDate, todayPH, type GuestFormData, type StayQuote } from "@/lib/stay";
@@ -15,11 +16,11 @@ export default async function HostBookings({ searchParams }: { searchParams: Pro
   const { property: only } = await searchParams;
   const today = todayPH();
   const mine = await db.select({ id: property.id, title: property.title, type: property.type }).from(property)
-    .where(eq(property.ownerId, user.id)).orderBy(asc(property.title));
+    .where(manages(user.id)).orderBy(asc(property.title));
   const units = mine.filter((p) => p.type === "bnb" && (!only || p.id === only));
   const ids = mine.map((p) => p.id).filter((id) => !only || id === only);
   const rows = ids.length ? await db.query.booking.findMany({
-    where: inArray(booking.propertyId, ids),
+    where: and(inArray(booking.propertyId, ids), or(isNull(booking.guestId), ne(booking.guestId, user.id))),
     orderBy: asc(booking.checkIn),
     with: { property: { columns: { title: true } } },
   }) : [];

@@ -1,7 +1,8 @@
 import "server-only";
-import { and, desc, eq, inArray, or, type SQL } from "drizzle-orm";
+import { and, desc, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { application, meterReading, property } from "@/db/schema";
+import { manages } from "./manage";
 import { billsOf, inOrder, tenantsOf, type Tenancy } from "./bill";
 import { isUuid } from "./booking";
 import { todayPH } from "./stay";
@@ -37,8 +38,9 @@ async function unitsWithBills(where: SQL | undefined) {
 }
 export type BillingUnit = Awaited<ReturnType<typeof unitsWithBills>>[number];
 
-export const ownerUnits = (ownerId: string, propertyId?: string) =>
-  unitsWithBills(and(eq(property.ownerId, ownerId), propertyId ? eq(property.id, propertyId) : undefined));
+/** The units a user owns or manages. */
+export const ownerUnits = (userId: string, propertyId?: string) =>
+  unitsWithBills(and(manages(userId), propertyId ? eq(property.id, propertyId) : undefined));
 
 /** The places a renter rents or rented, with only the readings and bills from their own time there. */
 export async function renterUnits(renterId: string) {
@@ -57,19 +59,20 @@ export async function renterUnits(renterId: string) {
   });
 }
 
-/** A bill as seen by the unit's owner or a renter it belongs to. Null for anyone else. */
+/** A bill as seen by the unit's owner and managers, or a renter it belongs to. Null for anyone else. */
 export async function billFor(id: string, userId: string) {
   if (!isUuid(id)) return null;
-  const [row] = await db.select({ propertyId: meterReading.propertyId }).from(meterReading)
+  const [row] = await db.select({ propertyId: meterReading.propertyId, manager: sql<boolean>`${manages(userId)}` }).from(meterReading)
     .innerJoin(property, eq(property.id, meterReading.propertyId))
     .leftJoin(application, and(eq(application.propertyId, property.id), eq(application.renterId, userId), eq(application.status, "approved")))
-    .where(and(eq(meterReading.id, id), or(eq(property.ownerId, userId), eq(application.renterId, userId))));
+    .where(and(eq(meterReading.id, id), or(manages(userId), eq(application.renterId, userId))));
   if (!row) return null;
   const [unit] = await unitsWithBills(eq(property.id, row.propertyId));
   const bill = unit?.bills.find((b) => b.id === id);
   if (!bill) return null;
-  const isOwner = unit.ownerId === userId;
   const me = bill.tenants.find((t) => t.renterId === userId);
+  // For the owner and managers. A manager who rents the unit is only the renter on their own bill.
+  const isOwner = row.manager && !me;
   if (!isOwner && !me) return null;
   // Roommates share a room's bill, but don't get each other's names from it.
   const accountName = isOwner ? bill.tenants.map((t) => t.renterName).join(", ") || "Tenant" : me!.renterName;

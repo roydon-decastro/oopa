@@ -42,11 +42,11 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
           <div className="mt-2 space-y-1 text-sm text-slate-600 empty:hidden">
             {b.previousBalancePhp > 0 && <p>Includes {formatPHP2(b.previousBalancePhp)} from {paidBefore} earlier unpaid bill{paidBefore === 1 ? "" : "s"}. Paying this total settles {paidBefore === 1 ? "it" : "them"} too.</p>}
             {carried && <p>{b.paidAt ? "Paid together with" : "This amount is also in the previous balance of"} the <Link className="text-emerald-700 underline" href={`/bills/${carried.id}`}>{monthLabel(carried.readingDate)} bill</Link>.</p>}
-            {b.notReceivedAt && !b.paidAt && <p className="text-red-700">{isOwner ? "You said" : "The owner said"} the payment hadn&apos;t arrived ({date(b.notReceivedAt)}).</p>}
+            {b.notReceivedAt && !b.paidAt && <p className="text-red-700">The owner said the payment hadn&apos;t arrived ({date(b.notReceivedAt)}).</p>}
             {b.paidAt && payer && <p>{payer} marked this as paid on {date(b.paidAt)}.{b.paidNote && (isOwner || mine) ? ` ${b.paidNote}` : ""}</p>}
-            {b.confirmedAt && <p>{isOwner ? "You" : "The owner"} {payer ? "confirmed the payment" : "recorded this as paid"} on {date(b.confirmedAt)}.</p>}
+            {b.confirmedAt && <p>{payer ? "The owner confirmed the payment" : "Recorded as paid by the owner"} on {date(b.confirmedAt)}.</p>}
             {unit.perBed && <p>This is one bill for the whole room, shared by everyone staying in it.</p>}
-            {isOwner && b.tenants.length === 0 && <p>No renter on Oopa is matched to this bill, so only you can see it.</p>}
+            {isOwner && b.tenants.length === 0 && <p>No renter on Oopa is matched to this bill, so no renter can see it.</p>}
           </div>
           <div className="mt-4 empty:hidden"><BillActions key={b.status} id={b.id} status={b.status} totalPhp={b.totalPhp} isOwner={isOwner} mine={mine} /></div>
         </section>

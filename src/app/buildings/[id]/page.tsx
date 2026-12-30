@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { building, buildingPhoto, property, propertyPhoto } from "@/db/schema";
 import { isPosted, opensOn, publicListing } from "@/lib/visibility";
 import { GENDER_LABEL, bedsLeft } from "@/lib/dorm";
+import { managesBuilding } from "@/lib/manage";
 import { getSession } from "@/lib/session";
 import { formatPHP } from "@/lib/format";
 import { isBnb, shortDate } from "@/lib/stay";
@@ -46,7 +47,7 @@ export default async function BuildingPage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   const [b, session] = await Promise.all([load(id), getSession()]);
   if (!b || b.owner.suspendedAt) notFound();
-  const isOwner = session?.user.id === b.ownerId;
+  const isOwner = !!session && await db.$count(building, and(eq(building.id, b.id), managesBuilding(session.user.id))) > 0;
   const dorm = b.isDormitory;
   const total = await db.$count(property, and(eq(property.buildingId, b.id), ne(property.status, "archived")));
   const totalRooms = dorm ? await db.$count(property, and(eq(property.buildingId, b.id), ne(property.status, "archived"), notInArray(property.type, ["commercial", "bnb"]))) : 0;

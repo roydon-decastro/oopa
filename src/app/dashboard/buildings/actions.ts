@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/db";
 import { application, booking, building, buildingPhoto, meterReading, property, propertyPhoto, type Building } from "@/db/schema";
+import { managesBuilding } from "@/lib/manage";
 import { requireOwner } from "@/lib/session";
 import { checkPhotos, photosFrom } from "@/lib/photos";
 import { deletePhoto as removeFile, uploadPhoto } from "@/lib/storage";
@@ -79,9 +80,10 @@ function parseBuilding(formData: FormData) {
   return BuildingInput.safeParse({ ...Object.fromEntries(formData), amenities: formData.getAll("amenities").map(String) });
 }
 
-async function ownedBuilding(id: string, ownerId: string) {
+/** A building this user owns or manages. */
+async function managedBuilding(id: string, userId: string) {
   const row = await db.query.building.findFirst({
-    where: and(eq(building.id, id), eq(building.ownerId, ownerId)),
+    where: and(eq(building.id, id), managesBuilding(userId)),
     with: { photos: true },
   });
   if (!row) throw new Error("Building not found.");
@@ -160,7 +162,7 @@ export async function createBuilding(_prev: BuildingFormState, formData: FormDat
 
 export async function updateBuilding(id: string, _prev: BuildingFormState, formData: FormData): Promise<BuildingFormState> {
   const { user } = await requireOwner();
-  const existing = await ownedBuilding(id, user.id);
+  const existing = await managedBuilding(id, user.id);
   const b = parseBuilding(formData);
   if (!b.success) return { error: b.error.issues[0].message };
   const util = parseUtilities(formData);
@@ -180,7 +182,7 @@ export async function updateBuilding(id: string, _prev: BuildingFormState, formD
       street: b.data.street, barangay: b.data.barangay, city: b.data.city, province: b.data.province,
     }).where(eq(property.id, u.id));
   }
-  await saveBuildingPhotos(id, user.id, files);
+  await saveBuildingPhotos(id, existing.ownerId, files);
   revalidatePath(`/dashboard/buildings/${id}`);
   revalidatePath(`/buildings/${id}`);
   redirect(`/dashboard/buildings/${id}?saved=1`);
@@ -216,7 +218,7 @@ function newUnit(b: Building, siblings: Sibling[], u: { label: string; floor: nu
 /** Adds one unit, copying rent and size from a similar unit. */
 export async function addUnit(buildingId: string, _prev: BuildingFormState, formData: FormData): Promise<BuildingFormState> {
   const { user } = await requireOwner();
-  const b = await ownedBuilding(buildingId, user.id);
+  const b = await managedBuilding(buildingId, user.id);
   const commercial = formData.get("commercial") === "on";
   const word = b.isDormitory && !commercial ? "room" : "unit";
   const label = String(formData.get("unitLabel") ?? "").trim();
@@ -247,7 +249,7 @@ const NewFloors = z.object({
 /** Adds floors on top of the building, e.g. after it's been extended. Their units start as not listed. */
 export async function addFloors(buildingId: string, _prev: BuildingFormState, formData: FormData): Promise<BuildingFormState> {
   const { user } = await requireOwner();
-  const b = await ownedBuilding(buildingId, user.id);
+  const b = await managedBuilding(buildingId, user.id);
   const parsed = NewFloors.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const d = parsed.data;
@@ -274,7 +276,7 @@ export async function addFloors(buildingId: string, _prev: BuildingFormState, fo
 /** Removes the top floor when it has no units left. */
 export async function removeTopFloor(buildingId: string) {
   const { user } = await requireOwner();
-  const b = await ownedBuilding(buildingId, user.id);
+  const b = await managedBuilding(buildingId, user.id);
   const onTop = await db.$count(property, and(eq(property.buildingId, buildingId), gte(property.floor, b.floors)));
   if (b.floors <= 1 || onTop > 0) return;
   await db.update(building).set({ floors: b.floors - 1 }).where(eq(building.id, buildingId));
@@ -287,7 +289,7 @@ export async function removeTopFloor(buildingId: string) {
  */
 export async function deleteUnits(buildingId: string, unitIds: string[]): Promise<{ deleted: number; kept: string[] }> {
   const { user } = await requireOwner();
-  await ownedBuilding(buildingId, user.id);
+  await managedBuilding(buildingId, user.id);
   if (!unitIds.length) return { deleted: 0, kept: [] };
   const picked = await db.query.property.findMany({
     where: and(eq(property.buildingId, buildingId), inArray(property.id, unitIds)),
@@ -315,7 +317,7 @@ function revalidateBuilding(id: string) {
 
 export async function setUnitsStatus(buildingId: string, unitIds: string[], status: "draft" | "active" | "rented" | "archived") {
   const { user } = await requireOwner();
-  await ownedBuilding(buildingId, user.id);
+  await managedBuilding(buildingId, user.id);
   if (!unitIds.length) return;
   const where = and(eq(property.buildingId, buildingId), inArray(property.id, unitIds));
   // A bed and breakfast is never "occupied": its bookings show which nights are taken.
@@ -337,7 +339,7 @@ export async function setUnitsStatus(buildingId: string, unitIds: string[], stat
  */
 export async function postOccupiedUnits(buildingId: string, unitIds: string[], date: string): Promise<{ error?: string; posted: number; skipped: string[] }> {
   const { user } = await requireOwner();
-  await ownedBuilding(buildingId, user.id);
+  await managedBuilding(buildingId, user.id);
   const problem = vacantFromProblem(date);
   if (problem || !unitIds.length) return { error: problem ?? undefined, posted: 0, skipped: [] };
   const where = and(eq(property.buildingId, buildingId), inArray(property.id, unitIds));
@@ -351,7 +353,7 @@ export async function postOccupiedUnits(buildingId: string, unitIds: string[], d
 
 export async function setUnitsRent(buildingId: string, unitIds: string[], rent: number) {
   const { user } = await requireOwner();
-  await ownedBuilding(buildingId, user.id);
+  await managedBuilding(buildingId, user.id);
   if (!unitIds.length || !(rent > 0) || rent > 10_000_000) return;
   await db.update(property).set({ monthlyRentPhp: rent })
     .where(and(eq(property.buildingId, buildingId), inArray(property.id, unitIds), ne(property.type, "bnb")));
@@ -364,7 +366,7 @@ export async function setUnitsRent(buildingId: string, unitIds: string[], rent: 
  */
 export async function setUnitsNightly(buildingId: string, unitIds: string[], rate: number): Promise<{ changed: number; skipped: string[] }> {
   const { user } = await requireOwner();
-  const b = await ownedBuilding(buildingId, user.id);
+  const b = await managedBuilding(buildingId, user.id);
   const nightly = NightlyRate.safeParse(rate);
   if (!unitIds.length || !nightly.success) return { changed: 0, skipped: [] };
   const picked = await db.query.property.findMany({
@@ -385,7 +387,8 @@ export async function setUnitsNightly(buildingId: string, unitIds: string[], rat
 
 export async function deleteBuilding(id: string): Promise<BuildingFormState> {
   const { user } = await requireOwner();
-  const b = await ownedBuilding(id, user.id);
+  const b = await managedBuilding(id, user.id);
+  if (b.ownerId !== user.id) return { error: "Only the owner can delete this building." };
   if (await openStays({ buildingId: id })) return { error: "Guests have confirmed bed and breakfast bookings in this building. Cancel those bookings first." };
   const unitPhotos = await db.select({ url: propertyPhoto.url }).from(propertyPhoto)
     .innerJoin(property, eq(property.id, propertyPhoto.propertyId)).where(eq(property.buildingId, id));
@@ -398,7 +401,7 @@ export async function deleteBuilding(id: string): Promise<BuildingFormState> {
 
 export async function deleteBuildingPhotos(buildingId: string, photoIds: string[]) {
   const { user } = await requireOwner();
-  await ownedBuilding(buildingId, user.id);
+  await managedBuilding(buildingId, user.id);
   const rows = await db.delete(buildingPhoto)
     .where(and(eq(buildingPhoto.buildingId, buildingId), inArray(buildingPhoto.id, photoIds))).returning();
   await Promise.all(rows.map((p) => removeFile(p.url)));

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { and, asc, eq, gte } from "drizzle-orm";
 import { db } from "@/db";
 import { booking, building, buildingPhoto, property } from "@/db/schema";
+import { managesBuilding } from "@/lib/manage";
 import { requireOwner } from "@/lib/session";
 import { isBnb, todayPH } from "@/lib/stay";
 import { isCommercial } from "@/lib/units";
@@ -18,7 +19,7 @@ export default async function BuildingDashboard({
   const { user } = await requireOwner(`/dashboard/buildings/${id}`);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const b = await db.query.building.findFirst({
-    where: and(eq(building.id, id), eq(building.ownerId, user.id)),
+    where: and(eq(building.id, id), managesBuilding(user.id)),
     with: {
       photos: { orderBy: asc(buildingPhoto.position), limit: 1 },
       units: { orderBy: [asc(property.floor), asc(property.unitLabel)], with: { applications: { columns: { status: true } }, bookings: { where: and(eq(booking.status, "requested"), gte(booking.checkIn, todayPH())), columns: { id: true } } } },
@@ -52,6 +53,7 @@ export default async function BuildingDashboard({
         <div className="flex flex-wrap gap-2">
           <Link href={`/dashboard/buildings/${b.id}/meters`} className="btn">⚡💧 Meter readings</Link>
           <Link href={`/buildings/${b.id}`} className="btn-outline">View public page</Link>
+          <Link href={`/dashboard/buildings/${b.id}/managers`} className="btn-outline">Managers</Link>
           <Link href={`/dashboard/buildings/${b.id}/edit`} className="btn-outline">Edit building</Link>
         </div>
       </div>

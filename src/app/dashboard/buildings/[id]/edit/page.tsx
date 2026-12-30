@@ -7,6 +7,7 @@ import BuildingForm from "@/components/BuildingForm";
 import PhotoManager from "@/components/PhotoManager";
 import DeleteBuilding from "@/components/DeleteBuilding";
 import { deleteBuildingPhotos, updateBuilding } from "@/app/dashboard/buildings/actions";
+import { managesBuilding } from "@/lib/manage";
 import { requireOwner } from "@/lib/session";
 
 export const metadata = { title: "Edit building · Oopa" };
@@ -16,7 +17,7 @@ export default async function EditBuildingPage({ params }: { params: Promise<{ i
   const { user } = await requireOwner(`/dashboard/buildings/${id}/edit`);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const b = await db.query.building.findFirst({
-    where: and(eq(building.id, id), eq(building.ownerId, user.id)),
+    where: and(eq(building.id, id), managesBuilding(user.id)),
     with: { photos: { orderBy: asc(buildingPhoto.position) } },
   });
   if (!b) notFound();
@@ -26,7 +27,7 @@ export default async function EditBuildingPage({ params }: { params: Promise<{ i
       <h1 className="mb-8 mt-2 text-3xl font-bold">Edit building</h1>
       {b.photos.length > 0 && <PhotoManager photos={b.photos} onDelete={deleteBuildingPhotos.bind(null, b.id)} />}
       <BuildingForm action={updateBuilding.bind(null, b.id)} initial={b} />
-      <DeleteBuilding id={b.id} />
+      {b.ownerId === user.id && <DeleteBuilding id={b.id} />}
     </main>
   );
 }

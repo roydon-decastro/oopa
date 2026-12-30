@@ -7,6 +7,7 @@ import { application, buildingPhoto, property, propertyPhoto } from "@/db/schema
 import { isPosted, isPublicListing, opensOn } from "@/lib/visibility";
 import { isAdmin } from "@/lib/admin";
 import { GENDER_LABEL, bedsLeft, effectiveRules } from "@/lib/dorm";
+import { canManage } from "@/lib/manage";
 import { getSession } from "@/lib/session";
 import { formatPHP, priceLabel } from "@/lib/format";
 import { takenDates } from "@/lib/booking";
@@ -45,7 +46,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 export default async function ListingPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const [p, session] = await Promise.all([load(id), getSession()]);
-  const isOwner = session?.user.id === p?.ownerId;
+  const isOwner = !!p && !!session && await canManage(session.user.id, p.id);
   const admin = isAdmin(session?.user.email);
   if (!p || (!isPublicListing(p) && !isOwner && !admin)) notFound();
 
@@ -198,7 +199,7 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
                 {isOwner ? (
                   <div className="space-y-2">
                     <Link href={`/dashboard/bookings?property=${p.id}`} className="btn w-full">Bookings and blocked dates</Link>
-                    <Link href={`/dashboard/properties/${p.id}/edit`} className="btn-outline w-full">Edit your listing</Link>
+                    <Link href={`/dashboard/properties/${p.id}/edit`} className="btn-outline w-full">Edit this listing</Link>
                   </div>
                 ) : session && isPublicListing(p) ? (
                   <p className="text-slate-600">
@@ -227,7 +228,7 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
 
           <div className="mt-6 border-t border-slate-200 pt-6">
             {isOwner ? (
-              <Link href={`/dashboard/properties/${p.id}/edit`} className="btn w-full">Edit your listing</Link>
+              <Link href={`/dashboard/properties/${p.id}/edit`} className="btn w-full">Edit this listing</Link>
             ) : !session ? (
               <>
                 <p className="mb-3 text-sm text-slate-600">Create a free account or log in to see the owner&apos;s contact number.</p>

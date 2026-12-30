@@ -53,7 +53,7 @@ export default async function MoveOutPage({ params, searchParams }: { params: Pr
             <p className="mt-4 text-sm text-amber-800">They gave {Math.max(0, notice)} day{notice === 1 ? "" : "s"}&apos; notice. Check what your contract says about leaving early.</p>
           )}
           {m.reason && <p className="mt-4 whitespace-pre-line break-words rounded-md bg-slate-50 p-3 text-sm"><strong>{t.isOwner ? t.renter.name : "You"}:</strong> {m.reason}</p>}
-          {m.ownerNote && <p className="mt-4 whitespace-pre-line break-words rounded-md bg-slate-50 p-3 text-sm"><strong>{t.isOwner ? "You" : t.property.owner.name}:</strong> {m.ownerNote}</p>}
+          {m.ownerNote && <p className="mt-4 whitespace-pre-line break-words rounded-md bg-slate-50 p-3 text-sm"><strong>{t.property.owner.name}:</strong> {m.ownerNote}</p>}
           {!done && waiting === (t.isOwner ? "owner" : "renter") && <div className="mt-5"><AgreeButton key={slotLabel(m)} id={id} slot={m} label={slotLabel(m)} /></div>}
         </section>
       )}

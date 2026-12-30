@@ -6,6 +6,7 @@ import { after } from "next/server";
 import { z } from "zod";
 import { db } from "@/db";
 import { meterReading, property, user as userTable } from "@/db/schema";
+import { canManage, manages } from "@/lib/manage";
 import { requireOwner } from "@/lib/session";
 import { nextReading } from "@/lib/readings";
 import { billFor } from "@/lib/bill-access";
@@ -33,7 +34,7 @@ export async function saveReadings(propertyIds: string[], _prev: ReadingsState, 
   if (readingDate > new Date(Date.now() + 864e5).toISOString().slice(0, 10)) return { error: "The reading date can't be in the future." };
 
   const units = await db.query.property.findMany({
-    where: and(inArray(property.id, propertyIds), eq(property.ownerId, user.id)),
+    where: and(inArray(property.id, propertyIds), manages(user.id)),
     with: { building: true },
   });
 
@@ -68,8 +69,8 @@ export async function saveReadings(propertyIds: string[], _prev: ReadingsState, 
 }
 
 /** Tells the renters a bill belongs to that it's ready, or that its amount changed. */
-async function emailBill(id: string, ownerId: string, updated: boolean) {
-  const found = await billFor(id, ownerId);
+async function emailBill(id: string, userId: string, updated: boolean) {
+  const found = await billFor(id, userId);
   if (!found?.bill.tenants.length) return;
   const { bill, unit } = found;
   const what = `${monthLabel(bill.readingDate)} ${UTILITY_LABEL[bill.utility].toLowerCase()} bill`;
@@ -87,7 +88,7 @@ async function emailBill(id: string, ownerId: string, updated: boolean) {
 export async function deleteReading(id: string) {
   const { user } = await requireOwner();
   const r = await db.query.meterReading.findFirst({ where: eq(meterReading.id, id), with: { property: true } });
-  if (!r || r.property.ownerId !== user.id) throw new Error("Reading not found.");
+  if (!r || !(await canManage(user.id, r.propertyId))) throw new Error("Reading not found.");
   const newer = await db.query.meterReading.findFirst({
     where: and(eq(meterReading.propertyId, r.propertyId), eq(meterReading.utility, r.utility), gt(meterReading.readingDate, r.readingDate)),
   });

@@ -9,6 +9,7 @@ import { moveOut } from "@/db/schema";
 import { sendEmail } from "@/lib/email";
 import { MoveOutInput, ProposeInput, inspectionSlotProblem, moveOutDateProblem, slotLabel, waitingFor } from "@/lib/inspection";
 import { tenancyFor, type Tenancy } from "@/lib/inspection-access";
+import { teamEmails } from "@/lib/manage";
 import { requireUser } from "@/lib/session";
 import { shortDate } from "@/lib/stay";
 
@@ -22,8 +23,8 @@ function revalidate(id: string) {
 
 /** Emails the other side about the move-out. */
 function tell(t: Tenancy, mail: { subject: string; heading: string; lines: string[] }) {
-  after(() => sendEmail({
-    ...mail, subject: `${mail.subject}: ${t.property.title}`, to: (t.isOwner ? t.renter : t.property.owner).email,
+  after(async () => sendEmail({
+    ...mail, subject: `${mail.subject}: ${t.property.title}`, to: t.isOwner ? t.renter.email : await teamEmails(t.property.id, t.renterId),
     cta: { label: "View the move-out", path: pathOf(t.id) },
   }));
 }

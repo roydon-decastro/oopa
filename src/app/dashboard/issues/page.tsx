@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { desc, eq, inArray } from "drizzle-orm";
+import { and, desc, inArray, ne } from "drizzle-orm";
 import IssueCard from "@/components/IssueCard";
 import { db } from "@/db";
 import { issue, issueMessage, property } from "@/db/schema";
 import type { IssueStatus } from "@/lib/issue";
+import { manages } from "@/lib/manage";
 import { requireOwner } from "@/lib/session";
 
 export const metadata = { title: "Issues · Oopa" };
@@ -17,7 +18,7 @@ const SECTIONS: { status: IssueStatus; title: string }[] = [
 export default async function OwnerIssues() {
   const { user } = await requireOwner("/dashboard/issues");
   const rows = await db.query.issue.findMany({
-    where: inArray(issue.propertyId, db.select({ id: property.id }).from(property).where(eq(property.ownerId, user.id))),
+    where: and(inArray(issue.propertyId, db.select({ id: property.id }).from(property).where(manages(user.id))), ne(issue.renterId, user.id)),
     orderBy: [desc(issue.urgent), desc(issue.updatedAt)],
     with: {
       property: { columns: { title: true } },
@@ -45,7 +46,7 @@ export default async function OwnerIssues() {
             <ul className="mt-3 space-y-3">
               {list.map((i) => (
                 <IssueCard key={i.id} issue={i} where={`${i.renter.name} · ${i.property.title}`}
-                  replied={i.messages[0] && !i.messages[0].status && i.messages[0].authorId !== user.id ? "New reply" : undefined} />
+                  replied={i.messages[0] && !i.messages[0].status && i.messages[0].authorId === i.renterId ? "New reply" : undefined} />
               ))}
             </ul>
           </section>

@@ -14,6 +14,7 @@ import {
 } from "@/lib/inspection";
 import { tenancyFor, type Tenancy } from "@/lib/inspection-access";
 import { isMetered, nextReading } from "@/lib/readings";
+import { teamEmails } from "@/lib/manage";
 import { requireOwner, requireUser } from "@/lib/session";
 import { shortDate, todayPH } from "@/lib/stay";
 import { deletePhoto, uploadPhoto, validatePhoto } from "@/lib/storage";
@@ -204,8 +205,8 @@ export async function answerChecklist(applicationId: string, kind: InspectionKin
   if (!done.length) return stale;
   revalidate(t, kind);
   const what = KIND_LABEL[kind].toLowerCase();
-  after(() => sendEmail({
-    to: t.property.owner.email,
+  after(async () => sendEmail({
+    to: await teamEmails(t.property.id, user.id),
     subject: `${agree ? "Confirmed" : "Comment on"}: ${what} for ${t.property.title}`,
     heading: agree ? `${t.renter.name} confirmed the ${what}` : `${t.renter.name} says something on the ${what} is different`,
     lines: [...(text ? [text] : []), ...(agree ? [] : ["Edit the checklist to correct it. They'll be asked to confirm it again."])],

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { building, property } from "@/db/schema";
+import { managesBuilding } from "@/lib/manage";
 import { requireOwner } from "@/lib/session";
 import MeterEntry from "@/components/MeterEntry";
 import { saveReadings } from "@/app/dashboard/utilities/actions";
@@ -21,7 +22,7 @@ export default async function BuildingMeters({ params, searchParams }: {
   const { user } = await requireOwner(`/dashboard/buildings/${id}/meters`);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const b = await db.query.building.findFirst({
-    where: and(eq(building.id, id), eq(building.ownerId, user.id)),
+    where: and(eq(building.id, id), managesBuilding(user.id)),
     with: { units: { orderBy: [asc(property.floor), asc(property.unitLabel)] } },
   });
   if (!b) notFound();

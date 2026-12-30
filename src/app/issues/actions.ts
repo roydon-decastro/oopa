@@ -5,11 +5,12 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { db } from "@/db";
-import { issue, issueMessage, property } from "@/db/schema";
+import { issue, issueMessage } from "@/db/schema";
 import { sendEmail } from "@/lib/email";
 import { ISSUE_STATUS, IssueInput, IssueReply, MAX_ISSUE_PHOTOS, categoryLabel, nextStatuses, type IssueStatus } from "@/lib/issue";
 import { issueFor, rentedUnits } from "@/lib/issue-access";
 import { checkPhotos, photosFrom } from "@/lib/photos";
+import { teamEmails } from "@/lib/manage";
 import { requireUser } from "@/lib/session";
 import { uploadPhoto } from "@/lib/storage";
 
@@ -44,10 +45,8 @@ export async function createIssue(_prev: IssueState, formData: FormData): Promis
   const [row] = await db.insert(issue).values({ ...d, urgent, photos, propertyId: unit.id, renterId: user.id }).returning({ id: issue.id });
   revalidateIssue(row.id);
   after(async () => {
-    const p = await db.query.property.findFirst({ where: eq(property.id, unit.id), columns: { id: true }, with: { owner: { columns: { email: true } } } });
-    if (!p) return;
     await sendEmail({
-      to: p.owner.email,
+      to: await teamEmails(unit.id, user.id),
       subject: `${urgent ? "Urgent issue" : "New issue"}: ${d.title} (${unit.title})`,
       heading: `${user.name} raised an issue at ${unit.title}`,
       lines: [`${categoryLabel(d.category)}: ${d.title}`, excerpt(d.description)],
@@ -73,8 +72,8 @@ export async function replyToIssue(id: string, prev: IssueState, formData: FormD
   await db.insert(issueMessage).values({ issueId: row.id, authorId: user.id, body: body.data, photos });
   await db.update(issue).set({ updatedAt: new Date() }).where(eq(issue.id, row.id));
   revalidateIssue(row.id);
-  after(() => sendEmail({
-    to: (row.isOwner ? row.renter : row.property.owner).email,
+  after(async () => sendEmail({
+    to: row.isOwner ? row.renter.email : await teamEmails(row.property.id, user.id),
     subject: `Reply: ${row.title} (${row.property.title})`,
     heading: `${user.name} replied about "${row.title}"`,
     lines: [body.data ? excerpt(body.data) : "They attached photos."],
@@ -95,8 +94,8 @@ export async function setIssueStatus(id: string, status: IssueStatus): Promise<I
   if (!done.length) return stale;
   await db.insert(issueMessage).values({ issueId: row.id, authorId: user.id, status });
   revalidateIssue(row.id);
-  after(() => sendEmail({
-    to: (row.isOwner ? row.renter : row.property.owner).email,
+  after(async () => sendEmail({
+    to: row.isOwner ? row.renter.email : await teamEmails(row.property.id, user.id),
     subject: `${ISSUE_STATUS[status].label}: ${row.title} (${row.property.title})`,
     heading: `${user.name} ${ISSUE_STATUS[status].change}`,
     lines: [

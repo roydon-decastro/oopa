@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { and, asc, count, desc, eq, gte, isNotNull, isNull, ne, notExists } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, isNotNull, isNull, ne, notExists, or } from "drizzle-orm";
 import { db } from "@/db";
 import { application, booking, building, buildingPhoto, inspection, issue, meterReading, moveOut, property, propertyPhoto, user as userTable } from "@/db/schema";
+import { manages, managesBuilding } from "@/lib/manage";
 import { requireOwner } from "@/lib/session";
 import { savePhone } from "./actions";
 import { priceLabel } from "@/lib/format";
@@ -19,6 +20,8 @@ const BANNERS: Record<string, string> = {
   draft: "Saved as a draft. Publish it when you're ready.",
   updated: "Changes saved.",
   deleted: "Building deleted.",
+  joined: "You're now a manager. The property is in your list below.",
+  left: "You no longer manage that property.",
 };
 
 const STATUS_STYLE: Record<string, string> = {
@@ -32,36 +35,40 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const { user } = await requireOwner();
   const { saved } = await searchParams;
   const buildings = await db.query.building.findMany({
-    where: eq(building.ownerId, user.id),
+    where: managesBuilding(user.id),
     orderBy: desc(building.createdAt),
     with: {
+      owner: { columns: { name: true } },
       photos: { orderBy: asc(buildingPhoto.position), limit: 1 },
       units: { columns: { status: true, type: true, bedsTotal: true, bedsTaken: true }, with: { applications: { columns: { status: true } } } },
     },
   });
   const listings = await db.query.property.findMany({
-    where: and(eq(property.ownerId, user.id), isNull(property.buildingId)),
+    where: and(manages(user.id), isNull(property.buildingId)),
     orderBy: desc(property.createdAt),
-    with: { photos: { orderBy: asc(propertyPhoto.position), limit: 1 }, applications: { columns: { id: true } } },
+    with: { owner: { columns: { name: true } }, photos: { orderBy: asc(propertyPhoto.position), limit: 1 }, applications: { columns: { id: true } } },
   });
 
   const [{ requests }] = await db.select({ requests: count() }).from(booking).innerJoin(property, eq(property.id, booking.propertyId))
-    .where(and(eq(property.ownerId, user.id), eq(booking.status, "requested"), gte(booking.checkIn, todayPH())));
+    .where(and(manages(user.id), eq(booking.status, "requested"), gte(booking.checkIn, todayPH()), ne(booking.guestId, user.id)));
   // One payment can settle several bills, so count payments, not bills.
   const payments = await db.selectDistinct({ unit: meterReading.propertyId, utility: meterReading.utility, paidAt: meterReading.paidAt }).from(meterReading)
     .innerJoin(property, eq(property.id, meterReading.propertyId))
-    .where(and(eq(property.ownerId, user.id), isNotNull(meterReading.paidAt), isNull(meterReading.confirmedAt)));
+    .where(and(manages(user.id), isNotNull(meterReading.paidAt), isNull(meterReading.confirmedAt), or(isNull(meterReading.paidById), ne(meterReading.paidById, user.id))));
   const issues = await db.select({ status: issue.status, urgent: issue.urgent }).from(issue).innerJoin(property, eq(property.id, issue.propertyId))
-    .where(and(eq(property.ownerId, user.id), ne(issue.status, "resolved")));
+    .where(and(manages(user.id), ne(issue.status, "resolved"), ne(issue.renterId, user.id)));
   const newIssues = issues.filter((i) => i.status === "open").length;
   const urgentIssues = issues.filter((i) => i.urgent).length;
 
   // Renters who are leaving and whose move-out checklist hasn't been sent yet.
   const leaving = await db.select({ move: moveOut, title: property.title, renter: userTable.name }).from(moveOut)
     .innerJoin(application, eq(application.id, moveOut.applicationId)).innerJoin(property, eq(property.id, application.propertyId)).innerJoin(userTable, eq(userTable.id, application.renterId))
-    .where(and(eq(property.ownerId, user.id), eq(application.status, "approved"), isNull(moveOut.cancelledAt), notExists(
+    .where(and(manages(user.id), eq(application.status, "approved"), ne(application.renterId, user.id), isNull(moveOut.cancelledAt), notExists(
       db.select({ id: inspection.id }).from(inspection).where(and(eq(inspection.applicationId, application.id), eq(inspection.kind, "move_out"), isNotNull(inspection.sentAt))),
     ))).orderBy(asc(moveOut.moveOutDate));
+
+  // A manager can also be a renter, such as a caretaker who lives in the building.
+  const [rents] = await db.select({ id: application.id }).from(application).where(eq(application.renterId, user.id)).limit(1);
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-10">
@@ -83,6 +90,11 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           </label>
           <button className="btn shrink-0">Save number</button>
         </form>
+      )}
+      {rents && (
+        <p className="mt-4 text-sm text-slate-600">
+          The place you rent yourself: <Link href="/applications" className="text-emerald-700 underline">My applications</Link> · <Link href="/bills" className="text-emerald-700 underline">My bills</Link> · <Link href="/issues" className="text-emerald-700 underline">My issues</Link>
+        </p>
       )}
       {saved && BANNERS[saved] && (
         <p className="mt-6 rounded-md bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{BANNERS[saved]}</p>
@@ -138,6 +150,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                   <div className="min-w-0">
                     <p className="truncate font-semibold">{b.name}</p>
                     <p className="text-sm text-slate-600">{b.city}, {b.province}</p>
+                    {b.ownerId !== user.id && <p className="text-xs text-slate-500">You manage this for {b.owner.name}</p>}
                     <p className="mt-1 text-sm">
                       {b.isDormitory ? (() => {
                         const beds = rentable.reduce((n, u) => n + (u.bedsTotal ?? 0), 0);
@@ -195,12 +208,13 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                   )}
                 </div>
                 <Link href={`/listings/${l.id}`} className="mt-1 block truncate font-semibold hover:text-emerald-700">{l.title}</Link>
+                {l.ownerId !== user.id && <p className="text-xs text-slate-500">You manage this for {l.owner.name}</p>}
                 <p className="text-sm text-slate-600">
                   {isPosted(l) && <span className="font-medium text-sky-800">Listed, free from {shortDate(l.vacantFrom!)} · </span>}
                   {priceLabel(l)} · {[l.barangay, l.city, l.province].filter(Boolean).join(", ")}
                 </p>
               </div>
-              <ListingActions id={l.id} bnb={isBnb(l)} vacantFrom={l.vacantFrom} status={l.status} beds={l.bedsTotal != null ? { total: l.bedsTotal, taken: l.bedsTaken } : null} />
+              <ListingActions id={l.id} isOwner={l.ownerId === user.id} bnb={isBnb(l)} vacantFrom={l.vacantFrom} status={l.status} beds={l.bedsTotal != null ? { total: l.bedsTotal, taken: l.bedsTaken } : null} />
             </li>
           ))}
         </ul>

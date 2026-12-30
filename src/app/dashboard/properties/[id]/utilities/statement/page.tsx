@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { and, desc, eq, gte, lt } from "drizzle-orm";
 import { db } from "@/db";
 import { application, meterReading, property } from "@/db/schema";
+import { manages } from "@/lib/manage";
 import { requireOwner } from "@/lib/session";
 import { billCharges } from "@/lib/bill";
 import PrintButton from "@/components/PrintButton";
@@ -20,7 +21,7 @@ export default async function Statement({ params, searchParams }: {
   const [y, m] = month.split("-").map(Number);
   const nextMonth = m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, "0")}-01`;
   const p = await db.query.property.findFirst({
-    where: and(eq(property.id, id), eq(property.ownerId, user.id)),
+    where: and(eq(property.id, id), manages(user.id)),
     with: {
       building: true,
       owner: { columns: { name: true, phone: true, email: true } },

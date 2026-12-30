@@ -7,6 +7,7 @@ import PropertyForm from "@/components/PropertyForm";
 import CopyApplyLink from "@/components/CopyApplyLink";
 import PhotoManager from "@/components/PhotoManager";
 import { deletePhotos, updateProperty } from "@/app/dashboard/actions";
+import { manages } from "@/lib/manage";
 import { requireOwner } from "@/lib/session";
 import { CONTACT_EMAIL } from "@/lib/site";
 import { describeTerms, effectiveTerms } from "@/lib/utilities";
@@ -18,7 +19,7 @@ export default async function EditPropertyPage({ params }: { params: Promise<{ i
   const { user } = await requireOwner(`/dashboard/properties/${id}/edit`);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const row = await db.query.property.findFirst({
-    where: and(eq(property.id, id), eq(property.ownerId, user.id)),
+    where: and(eq(property.id, id), manages(user.id)),
     with: { photos: { orderBy: asc(propertyPhoto.position) }, building: true },
   });
   if (!row) notFound();
@@ -41,6 +42,7 @@ export default async function EditPropertyPage({ params }: { params: Promise<{ i
               <Link href={`/dashboard/properties/${row.id}/utilities`} className="btn-outline">⚡💧 Utility bills</Link>
             </>
           )}
+          {!row.building && <Link href={`/dashboard/properties/${row.id}/managers`} className="btn-outline">Managers</Link>}
         </div>
       </div>
       {row.removedAt && (

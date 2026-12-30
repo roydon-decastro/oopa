@@ -1,7 +1,7 @@
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 import {
   pgTable, pgEnum, text, timestamp, boolean, index, uuid, numeric, smallint, date,
-  doublePrecision, unique, jsonb,
+  doublePrecision, unique, jsonb, check,
 } from "drizzle-orm/pg-core";
 // Database schema (Neon Postgres via Drizzle).
 // Auth tables (user, session, account, verification) follow Better Auth's schema.
@@ -249,6 +249,31 @@ export const property = pgTable(
     index("property_owner_idx").on(t.ownerId),
     index("property_building_idx").on(t.buildingId, t.floor),
     unique("property_building_unit_uq").on(t.buildingId, t.unitLabel),
+  ],
+);
+
+// Someone who manages a standalone property, or a whole building with all its units, together with the owner.
+// A row starts as an invitation: `token` is the secret in its link (/manage/<token>). Accepting it sets user_id and clears the
+// token, and only rows with a user_id give access (src/lib/manage.ts).
+export const propertyManager = pgTable(
+  "property_manager",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    // Exactly one of these is set.
+    propertyId: uuid("property_id").references(() => property.id, { onDelete: "cascade" }),
+    buildingId: uuid("building_id").references(() => building.id, { onDelete: "cascade" }),
+    // The invited address, in lower case. Only the account with this address can accept.
+    email: text("email").notNull(),
+    userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
+    token: text("token").unique(),
+    invitedAt: timestamp("invited_at").defaultNow().notNull(),
+    acceptedAt: timestamp("accepted_at"),
+  },
+  (t) => [
+    unique("property_manager_property_email_uq").on(t.propertyId, t.email),
+    unique("property_manager_building_email_uq").on(t.buildingId, t.email),
+    index("property_manager_user_idx").on(t.userId),
+    check("property_manager_one_place", sql`num_nonnulls(${t.propertyId}, ${t.buildingId}) = 1`),
   ],
 );
 
@@ -500,6 +525,11 @@ export const buildingRelations = relations(building, ({ one, many }) => ({
   owner: one(user, { fields: [building.ownerId], references: [user.id] }),
   photos: many(buildingPhoto),
   units: many(property),
+}));
+export const propertyManagerRelations = relations(propertyManager, ({ one }) => ({
+  property: one(property, { fields: [propertyManager.propertyId], references: [property.id] }),
+  building: one(building, { fields: [propertyManager.buildingId], references: [building.id] }),
+  user: one(user, { fields: [propertyManager.userId], references: [user.id] }),
 }));
 export const buildingPhotoRelations = relations(buildingPhoto, ({ one }) => ({
   building: one(building, { fields: [buildingPhoto.buildingId], references: [building.id] }),

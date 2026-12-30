@@ -1,7 +1,7 @@
 import "server-only";
 import { SITE_NAME, SITE_URL } from "./site";
 
-type Mail = { to: string; subject: string; heading: string; lines: string[]; cta?: { label: string; path: string } };
+type Mail = { to: string | string[]; subject: string; heading: string; lines: string[]; cta?: { label: string; path: string } };
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
@@ -23,8 +23,13 @@ function render({ heading, lines, cta }: Mail) {
  * Sends a transactional email through Resend (https://resend.com).
  * Without RESEND_API_KEY it only logs, so local development and previews never send real mail.
  * Never throws: a failed email must not break the action that triggered it.
+ * Several addresses each get their own email, so they don't see each other's.
  */
-export async function sendEmail(mail: Mail) {
+export async function sendEmail({ to, ...mail }: Mail) {
+  await Promise.all([to].flat().map((address) => sendOne({ ...mail, to: address })));
+}
+
+async function sendOne(mail: Mail & { to: string }) {
   const key = process.env.RESEND_API_KEY;
   if (!key) {
     console.log(`[email skipped: no RESEND_API_KEY] to=${mail.to} subject="${mail.subject}"`);

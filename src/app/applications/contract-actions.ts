@@ -8,6 +8,7 @@ import { db } from "@/db";
 import { application, leaseContract, property, user as userTable } from "@/db/schema";
 import { ContractFields, LessorProfile, MAX_CONTRACT_LENGTH } from "@/lib/contract";
 import { sendEmail } from "@/lib/email";
+import { onOwnersSide, teamEmails } from "@/lib/manage";
 import { requireOwner, requireUser } from "@/lib/session";
 import { isPosted } from "@/lib/visibility";
 
@@ -26,7 +27,7 @@ export async function saveContract(applicationId: string, _prev: ContractState, 
       renter: { columns: { email: true } }, contract: true,
     },
   });
-  if (!row || row.property.ownerId !== user.id) return { error: "Application not found." };
+  if (!row || !(await onOwnersSide(user.id, row))) return { error: "Application not found." };
   if (row.status !== "approved") return { error: "Approve the lease application before preparing the contract." };
 
   const body = String(formData.get("body") ?? "").replace(/\r\n/g, "\n").trim();
@@ -45,8 +46,8 @@ export async function saveContract(applicationId: string, _prev: ContractState, 
   if (row.contract) await db.update(leaseContract).set(values).where(eq(leaseContract.id, row.contract.id));
   else await db.insert(leaseContract).values({ ...values, applicationId });
 
-  // Remember the lessor's own details for their next contract.
-  await db.update(userTable).set({
+  // Remember the lessor's own details for their next contract. A manager can't change the owner's profile.
+  if (row.property.ownerId === user.id) await db.update(userTable).set({
     lessorProfile: { civilStatus: fields.lessorCivilStatus.trim(), citizenship: fields.lessorCitizenship.trim(), address: fields.lessorAddress.trim() },
   }).where(eq(userTable.id, user.id));
 
@@ -94,14 +95,14 @@ export async function markContractReviewed(applicationId: string) {
   if (!isId(applicationId)) throw new Error("Contract not found.");
   const row = await db.query.application.findFirst({
     where: eq(application.id, applicationId),
-    with: { contract: true, property: { columns: { title: true }, with: { owner: { columns: { email: true } } } }, renter: { columns: { name: true } } },
+    with: { contract: true, property: { columns: { title: true } }, renter: { columns: { name: true } } },
   });
   if (!row || row.renterId !== user.id || !row.contract?.sentAt) throw new Error("Contract not found.");
   if (row.contract.reviewedAt) return;
   await db.update(leaseContract).set({ reviewedAt: new Date() }).where(eq(leaseContract.id, row.contract.id));
   after(async () => {
     await sendEmail({
-      to: row.property.owner.email,
+      to: await teamEmails(row.propertyId, user.id),
       subject: `Contract reviewed: ${row.property.title}`,
       heading: `${row.renter.name} is ready to sign`,
       lines: [`${row.renter.name} has read the Contract of Lease for ${row.property.title} and marked it as reviewed. Print it and arrange the signing with two witnesses.`],

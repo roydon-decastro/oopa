@@ -3,6 +3,7 @@ import { and, desc, eq, gte, isNotNull, lt, notExists } from "drizzle-orm";
 import { db } from "@/db";
 import { application, booking, inspection, issue, issueMessage, property } from "@/db/schema";
 import { isUuid } from "./booking";
+import { onOwnersSide } from "./manage";
 import { addDays, todayPH } from "./stay";
 
 /** Guests can still raise an issue this many days after checking out, e.g. for a deposit or something left behind. */
@@ -26,7 +27,7 @@ export async function rentedUnits(userId: string) {
   return [...new Map([...leases, ...stays].map((u) => [u.id, u])).values()];
 }
 
-/** An issue as seen by the renter who raised it or the owner of the place, or null for anyone else. */
+/** An issue as seen by the renter who raised it or the owner and managers of the place (isOwner), or null for anyone else. */
 export async function issueFor(id: string, userId: string) {
   if (!isUuid(id)) return null;
   const contact = { columns: { id: true, name: true, email: true, phone: true } } as const;
@@ -35,7 +36,7 @@ export async function issueFor(id: string, userId: string) {
     with: { renter: contact, property: { columns: { id: true, title: true, ownerId: true }, with: { owner: contact } } },
   });
   if (!row) return null;
-  const isOwner = row.property.ownerId === userId;
+  const isOwner = await onOwnersSide(userId, row);
   return isOwner || row.renterId === userId ? { ...row, isOwner } : null;
 }
 

@@ -12,6 +12,7 @@ import { listingForToken } from "@/lib/apply-link";
 import { isFull, statusForBeds } from "@/lib/dorm";
 import { opensOn } from "@/lib/visibility";
 import { sendEmail } from "@/lib/email";
+import { manages, onOwnersSide, teamEmails } from "@/lib/manage";
 import { requireOwner, requireUser } from "@/lib/session";
 
 export async function withdrawApplication(id: string) {
@@ -26,7 +27,7 @@ export async function withdrawApplication(id: string) {
 export async function decideApplication(id: string, status: "reviewing" | "approved" | "rejected") {
   const { user } = await requireOwner("/dashboard/applications");
   const row = await db.query.application.findFirst({ where: eq(application.id, id), with: { property: true } });
-  if (!row || row.property.ownerId !== user.id) throw new Error("Application not found.");
+  if (!row || !(await onOwnersSide(user.id, row))) throw new Error("Application not found.");
   if (row.status === "withdrawn") throw new Error("The renter withdrew this application.");
   await db.update(application).set({ status }).where(eq(application.id, id));
   // Per-bed rooms: approving a renter takes a bed; un-approving gives it back.
@@ -71,7 +72,7 @@ export async function decideApplication(id: string, status: "reviewing" | "appro
 /** The owner's private application link for a listing, created on first use. */
 export async function getApplyLink(propertyId: string, reset = false): Promise<string> {
   const { user } = await requireOwner();
-  const p = await db.query.property.findFirst({ where: and(eq(property.id, propertyId), eq(property.ownerId, user.id)) });
+  const p = await db.query.property.findFirst({ where: and(eq(property.id, propertyId), manages(user.id)) });
   if (!p) throw new Error("Listing not found.");
   let token = p.applyToken;
   if (!token || reset) {
@@ -121,7 +122,7 @@ export async function submitLease(token: string, _prev: LeaseState, formData: Fo
 
   after(async () => {
     await sendEmail({
-      to: p.owner.email,
+      to: await teamEmails(p.id, user.id),
       subject: `Lease application received: ${p.title}`,
       heading: `${d.fullName} sent their lease application`,
       lines: [`Tentative lease start: ${d.leaseStart} · Tenants: ${occupants}`],

@@ -9,6 +9,7 @@ import { booking, property } from "@/db/schema";
 import { bookableUnit, isOverlapError, isUuid, takenDates } from "@/lib/booking";
 import { sendEmail } from "@/lib/email";
 import { formatPHP } from "@/lib/format";
+import { manages, onOwnersSide, teamEmails } from "@/lib/manage";
 import { requireOwner, requireUser } from "@/lib/session";
 import {
   GuestForm, addDays, fillStayAgreement, isBnb, isIsoDate, nightsLabel, otherGuestNames, quoteFor, nightsBetween, shortDate, stayProblem, todayPH,
@@ -62,8 +63,8 @@ export async function requestBooking(propertyId: string, _prev: BookingState, fo
   const [row] = await db.insert(booking).values({ propertyId: p.id, guestId: user.id, ...stay, guests, quote, form, agreement, signedName })
     .returning({ id: booking.id });
   revalidateBooking({ id: row.id, propertyId: p.id });
-  after(() => sendEmail({
-    to: p.owner.email,
+  after(async () => sendEmail({
+    to: await teamEmails(p.id, user.id),
     subject: `Booking request: ${p.title}, ${dates(stay)}`,
     heading: `${form.fullName} wants to book ${p.title}`,
     lines: [
@@ -75,13 +76,13 @@ export async function requestBooking(propertyId: string, _prev: BookingState, fo
   redirect(`/bookings/${row.id}?sent=1`);
 }
 
-async function hostBooking(id: string, ownerId: string) {
+async function hostBooking(id: string, userId: string) {
   if (!isUuid(id)) return null;
   const row = await db.query.booking.findFirst({
     where: eq(booking.id, id),
     with: { guest: { columns: { email: true } }, property: { columns: { ownerId: true, title: true, type: true }, with: { owner: { columns: { name: true, phone: true, email: true } } } } },
   });
-  return row && row.property.ownerId === ownerId ? row : null;
+  return row && await onOwnersSide(userId, { propertyId: row.propertyId, renterId: row.guestId }) ? row : null;
 }
 
 /** The host accepts: this also signs the agreement. The database refuses if the dates were taken in the meantime. */
@@ -91,9 +92,11 @@ export async function confirmBooking(id: string): Promise<BookingState> {
   if (!row || row.status === "blocked") return { error: "Booking not found." };
   if (row.checkIn < todayPH()) return { error: "The check-in date has passed, so this can't be confirmed anymore." };
   if (!isBnb(row.property)) return { error: "This unit isn't a bed and breakfast anymore." };
+  // A manager signs for the owner, who is the host in the agreement.
+  const hostSignedName = row.property.ownerId === user.id ? user.name : `${user.name}, for ${row.property.owner.name}`;
   let done;
   try {
-    done = await db.update(booking).set({ status: "confirmed", confirmedAt: new Date(), hostSignedName: user.name })
+    done = await db.update(booking).set({ status: "confirmed", confirmedAt: new Date(), hostSignedName })
       .where(and(eq(booking.id, id), eq(booking.status, "requested"))).returning({ id: booking.id });
   } catch (e) {
     if (isOverlapError(e)) return { error: "Those dates are already booked or blocked. Decline this request, or free the dates first." };
@@ -147,9 +150,9 @@ export async function cancelBooking(id: string): Promise<BookingState> {
   if (!isUuid(id)) return { error: "Booking not found." };
   const row = await db.query.booking.findFirst({
     where: eq(booking.id, id),
-    with: { guest: { columns: { email: true, name: true } }, property: { columns: { ownerId: true, title: true }, with: { owner: { columns: { email: true, name: true } } } } },
+    with: { guest: { columns: { email: true, name: true } }, property: { columns: { title: true } } },
   });
-  const isHost = row?.property.ownerId === user.id;
+  const isHost = !!row && await onOwnersSide(user.id, { propertyId: row.propertyId, renterId: row.guestId });
   if (!row || (row.guestId !== user.id && !isHost)) return { error: "Booking not found." };
   const today = todayPH();
   if (isHost ? row.checkOut < today : row.checkIn < today) return { error: "This stay has already started or ended, so it can't be cancelled here." };
@@ -157,7 +160,7 @@ export async function cancelBooking(id: string): Promise<BookingState> {
     .where(and(eq(booking.id, id), inArray(booking.status, isHost ? ["confirmed"] : ["requested", "confirmed"]))).returning({ id: booking.id });
   revalidateBooking(row);
   if (!done.length) return { error: "This booking can't be cancelled anymore." };
-  const to = isHost ? row.guest?.email : row.property.owner.email;
+  const to = isHost ? row.guest?.email : await teamEmails(row.propertyId, user.id);
   if (to) {
     after(() => sendEmail({
       to,
@@ -186,7 +189,7 @@ export async function blockDates(_prev: BookingState, formData: FormData): Promi
   if (lastNight < checkIn) return { error: "The last night can't be before the first." };
   if (checkIn < todayPH()) return { error: "Choose dates from today onwards." };
   if (nightsBetween(checkIn, lastNight) > 730) return { error: "Block up to two years at a time." };
-  const p = await db.query.property.findFirst({ where: and(eq(property.id, propertyId), eq(property.ownerId, user.id)), columns: { id: true, type: true } });
+  const p = await db.query.property.findFirst({ where: and(eq(property.id, propertyId), manages(user.id)), columns: { id: true, type: true } });
   if (!p || !isBnb(p)) return { error: "Choose one of your bed and breakfast units." };
   try {
     await db.insert(booking).values({

@@ -78,7 +78,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ token: s
     <main className="mx-auto max-w-3xl px-4 py-10">
       {header}
       <p className="mt-3 text-sm text-slate-600">
-        Fill this in after you&apos;ve viewed the place and agreed on the rental with the owner. Only the owner of this listing will see your answers.
+        Fill this in after you&apos;ve viewed the place and agreed on the rental with the owner. Only the owner and the people who manage this listing with them will see your answers.
       </p>
       <div className="mt-8">
         <LeaseApplicationForm action={submitLease.bind(null, token)} terms={terms} opensOn={opensOn(p)}

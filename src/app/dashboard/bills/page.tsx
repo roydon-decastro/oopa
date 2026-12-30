@@ -13,12 +13,13 @@ export default async function OwnerBills() {
   const { user } = await requireOwner("/dashboard/bills");
   const units = await ownerUnits(user.id);
   // One row per payment: bills carried into a newer one are settled with it.
-  const all = units.flatMap((unit) => unit.bills.filter((b) => !b.carriedTo).map((b) => ({ b, unit })))
+  const all = units.flatMap((unit) => unit.bills.filter((b) => !b.carriedTo && !b.tenants.some((t) => t.renterId === user.id)).map((b) => ({ b, unit })))
     .sort((x, y) => y.b.readingDate.localeCompare(x.b.readingDate));
   const marked = all.filter(({ b }) => b.status === "marked");
   const unpaid = all.filter(({ b }) => b.status === "unpaid" || b.status === "overdue");
   const paid = all.filter(({ b }) => b.status === "paid").slice(0, 20);
-  const noAccounts = units.length > 0 && billSettingsOf(units[0].owner.billSettings).accounts.length === 0;
+  const own = units.find((u) => u.ownerId === user.id);
+  const noAccounts = !!own && billSettingsOf(own.owner.billSettings).accounts.length === 0;
 
   const list = (rows: typeof all, empty: string) => rows.length === 0 ? <p className="mt-3 text-sm text-slate-600">{empty}</p> : (
     <ul className="mt-4 divide-y divide-slate-200 rounded-xl border border-slate-200">
@@ -52,6 +53,9 @@ export default async function OwnerBills() {
         <Link href="/dashboard/bills/settings" className="btn-outline">Bill settings</Link>
       </div>
       <p className="mt-1 text-slate-600">A bill is made each time you save a meter reading, and the renter sees it right away.</p>
+      {units.some((u) => u.ownerId !== user.id) && (
+        <p className="mt-1 text-sm text-slate-600">For places you manage for someone else, the owner&apos;s bill settings are used. Only they can change where renters pay.</p>
+      )}
       {noAccounts && (
         <p className="mt-6 rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-900">
           Your bills don&apos;t say where to pay yet. <Link href="/dashboard/bills/settings" className="font-medium underline">Add your GCash or bank accounts</Link>

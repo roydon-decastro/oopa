@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { desc, eq, inArray } from "drizzle-orm";
+import { and, desc, inArray, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { application, property } from "@/db/schema";
+import { manages } from "@/lib/manage";
 import { requireOwner } from "@/lib/session";
 import { formatPHP } from "@/lib/format";
 import { shortDate } from "@/lib/stay";
@@ -14,12 +15,13 @@ export const metadata = { title: "Applications · Oopa" };
 export default async function OwnerApplications({ searchParams }: { searchParams: Promise<{ property?: string }> }) {
   const { user } = await requireOwner("/dashboard/applications");
   const { property: only } = await searchParams;
-  const mine = await db.select({ id: property.id }).from(property).where(eq(property.ownerId, user.id));
+  const mine = await db.select({ id: property.id }).from(property).where(manages(user.id));
   const ids = mine.map((m) => m.id).filter((id) => !only || id === only);
 
   const apps = ids.length
     ? await db.query.application.findMany({
-        where: inArray(application.propertyId, ids),
+        // A manager who also rents here can't decide on their own application.
+        where: and(inArray(application.propertyId, ids), ne(application.renterId, user.id)),
         orderBy: desc(application.createdAt),
         with: {
           property: { columns: { id: true, title: true, monthlyRentPhp: true } },

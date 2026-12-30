@@ -8,6 +8,7 @@ import { meterReading, user as userTable } from "@/db/schema";
 import { billFor } from "@/lib/bill-access";
 import { monthLabel, parseBillSettings, type Bill } from "@/lib/bill";
 import { sendEmail } from "@/lib/email";
+import { teamEmails } from "@/lib/manage";
 import { requireOwner, requireUser } from "@/lib/session";
 import { formatPHP2, UTILITY_LABEL } from "@/lib/utilities";
 
@@ -44,8 +45,8 @@ export async function markBillPaid(id: string, seen: number, note: string): Prom
   const problem = await settle(bill, seen, { paidAt: new Date(), paidById: user.id, paidNote: text || null });
   if (problem) return problem;
   revalidate(found);
-  after(() => sendEmail({
-    to: unit.owner.email,
+  after(async () => sendEmail({
+    to: await teamEmails(unit.id, user.id),
     subject: `Payment to confirm: ${billName(bill)} for ${unit.title}`,
     heading: `${user.name} marked a bill as paid`,
     lines: [`${formatPHP2(bill.totalPhp)} for the ${billName(bill)}, ${unit.title}.`, ...(text ? [`How they paid: ${text}`] : []), "Check that you received it, then confirm the payment."],

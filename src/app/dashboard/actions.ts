@@ -7,6 +7,7 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { db } from "@/db";
 import { building, property, propertyPhoto, user } from "@/db/schema";
+import { manages } from "@/lib/manage";
 import { requireOwner, requireUser } from "@/lib/session";
 import { uploadPhoto, deletePhoto as removeFile } from "@/lib/storage";
 import { checkPhotos, photosFrom } from "@/lib/photos";
@@ -85,9 +86,10 @@ async function savePhotos(propertyId: string, ownerId: string, files: File[]) {
   }
 }
 
-async function ownedProperty(id: string, ownerId: string) {
+/** A property this user owns or manages. */
+async function managedProperty(id: string, userId: string) {
   const row = await db.query.property.findFirst({
-    where: and(eq(property.id, id), eq(property.ownerId, ownerId)),
+    where: and(eq(property.id, id), manages(userId)),
     with: { photos: true },
   });
   if (!row) throw new Error("Property not found.");
@@ -115,7 +117,7 @@ export async function createProperty(_prev: FormState, formData: FormData): Prom
 
 export async function updateProperty(id: string, _prev: FormState, formData: FormData): Promise<FormState> {
   const { user: me } = await requireOwner();
-  const existing = await ownedProperty(id, me.id);
+  const existing = await managedProperty(id, me.id);
 
   // Units in a building take their title and address from the building.
   let unitFields: { unitLabel: string; floor: number } | undefined;
@@ -168,7 +170,7 @@ export async function updateProperty(id: string, _prev: FormState, formData: For
   if (existing.buildingId && unitFields && unitFields.floor > topFloor) {
     await db.update(building).set({ floors: unitFields.floor }).where(eq(building.id, existing.buildingId));
   }
-  await savePhotos(id, me.id, files);
+  await savePhotos(id, existing.ownerId, files);
   revalidatePath("/dashboard");
   revalidatePath(`/listings/${id}`);
   if (existing.buildingId) {
@@ -180,7 +182,7 @@ export async function updateProperty(id: string, _prev: FormState, formData: For
 
 export async function setStatus(id: string, status: "draft" | "active" | "rented" | "archived") {
   const { user: me } = await requireOwner();
-  const row = await ownedProperty(id, me.id);
+  const row = await managedProperty(id, me.id);
   // A bed and breakfast is never "rented": its calendar shows which nights are taken.
   if (row.type === "bnb" && status === "rented") return;
   if (row.bedsTotal != null) {
@@ -199,7 +201,7 @@ export async function setStatus(id: string, status: "draft" | "active" | "rented
 /** Keeps a unit occupied but shows it to renters with the date it becomes free. A blank date hides it again. */
 export async function postOccupied(id: string, date: string): Promise<FormState> {
   const { user: me } = await requireOwner();
-  const row = await ownedProperty(id, me.id);
+  const row = await managedProperty(id, me.id);
   const problem = date ? vacantFromProblem(date) : null;
   if (problem) return { error: problem };
   if (row.type === "bnb") return { error: "Bed and breakfast units use the booking calendar instead." };
@@ -212,7 +214,7 @@ export async function postOccupied(id: string, date: string): Promise<FormState>
 /** One bed more (+1) or less (-1) taken in a per-bed room. Publishes or hides the room as it fills up or frees up. */
 export async function adjustBeds(id: string, delta: 1 | -1) {
   const { user: me } = await requireOwner();
-  const row = await ownedProperty(id, me.id);
+  const row = await managedProperty(id, me.id);
   if (row.bedsTotal == null) return;
   const bedsTaken = Math.min(row.bedsTotal, Math.max(0, row.bedsTaken + delta));
   await db.update(property).set({ bedsTaken, status: statusForBeds(row.status, { bedsTotal: row.bedsTotal, bedsTaken }), ...(bedsTaken < row.bedsTotal ? { vacantFrom: null } : {}) })
@@ -224,7 +226,8 @@ export async function adjustBeds(id: string, delta: 1 | -1) {
 
 export async function deleteProperty(id: string): Promise<FormState> {
   const { user: me } = await requireOwner();
-  const row = await ownedProperty(id, me.id);
+  const row = await managedProperty(id, me.id);
+  if (row.ownerId !== me.id) return { error: "Only the owner can delete this property." };
   if (await openStays({ propertyId: id })) return { error: "Guests have confirmed bookings here. Cancel those bookings first." };
   const tenantPhotos = (await Promise.all([issuePhotoUrls({ propertyId: id }), inspectionPhotoUrls({ propertyId: id })])).flat();
   await db.delete(property).where(eq(property.id, id));
@@ -234,7 +237,7 @@ export async function deleteProperty(id: string): Promise<FormState> {
 
 export async function deletePhotos(propertyId: string, photoIds: string[]) {
   const { user: me } = await requireOwner();
-  await ownedProperty(propertyId, me.id);
+  await managedProperty(propertyId, me.id);
   const rows = await db
     .delete(propertyPhoto)
     .where(and(eq(propertyPhoto.propertyId, propertyId), inArray(propertyPhoto.id, photoIds)))

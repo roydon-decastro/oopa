@@ -9,6 +9,7 @@ import StayPrice from "@/components/StayPrice";
 import { db } from "@/db";
 import { booking } from "@/db/schema";
 import { isUuid } from "@/lib/booking";
+import { onOwnersSide } from "@/lib/manage";
 import { requireUser } from "@/lib/session";
 import { bookingLabel, nightsLabel, otherGuestNames, shortDate, todayPH, type GuestFormData, type StayQuote } from "@/lib/stay";
 
@@ -26,11 +27,11 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
     where: eq(booking.id, id),
     with: {
       guest: { columns: { email: true } },
-      property: { columns: { id: true, title: true, ownerId: true }, with: { owner: { columns: { name: true, phone: true, email: true } } } },
+      property: { columns: { id: true, title: true }, with: { owner: { columns: { name: true, phone: true, email: true } } } },
     },
   });
-  // Only the guest and the host can see a booking.
-  const isHost = b?.property.ownerId === user.id;
+  // Only the guest, the host and the unit's managers can see a booking.
+  const isHost = !!b && await onOwnersSide(user.id, { propertyId: b.propertyId, renterId: b.guestId });
   if (!b || b.status === "blocked" || (b.guestId !== user.id && !isHost)) notFound();
   const f = b.form as GuestFormData;
   const q = b.quote as StayQuote;

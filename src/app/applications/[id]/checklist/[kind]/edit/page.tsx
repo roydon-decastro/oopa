@@ -33,8 +33,8 @@ export default async function EditChecklist({ params }: { params: Promise<{ id: 
   const items = saved.length ? saved : before.length ? before.map((i) => ({ ...i, condition: "" as const, note: "", costPhp: null })) : defaultItems(t.property);
 
   const last = await db.query.meterReading.findMany({ where: eq(meterReading.propertyId, t.property.id), orderBy: desc(meterReading.readingDate) });
-  const me = await db.query.user.findFirst({ where: eq(userTable.id, user.id), columns: { billSettings: true } });
-  const settings = billSettingsOf(me?.billSettings);
+  const owner = await db.query.user.findFirst({ where: eq(userTable.id, t.property.ownerId), columns: { billSettings: true } });
+  const settings = billSettingsOf(owner?.billSettings);
   const meter = (u: Utility): MeterInfo => {
     const metered = isMetered(t.property, u);
     const own = u === "electricity" ? row?.electricityMeterReadingId : row?.waterMeterReadingId;

@@ -38,10 +38,13 @@ Changing the schema: edit `src/db/schema.ts`, run `npm run db:generate`, then `n
   For sub-metered units, sending also saves the readings in `meter_reading`: the move-in reading as a starting point with no charge, the move-out reading with its charge.
   A move-out checklist also holds the deposit: repair costs on its items, other deductions in `settlement`. The amount to return is worked out by `settle()`, not stored. Oopa doesn't move any money.
 - `move_out`: a renter's notice that they're leaving, with an inspection time that either side can propose and the other agrees to. The move-out is finished once the move-out checklist is sent.
+- `property_manager`: people who manage a standalone property, or a building with all its units, together with its owner. The owner invites them by email, which gives a secret link (`/manage/<token>`, 14 days) that only an account with that address can accept.
+  Every owner-side check goes through `src/lib/manage.ts` (`manages`, `managesBuilding`, `canManage`, `onOwnersSide`): use those, not `owner_id`, for new owner features, and `teamEmails` for news about a property.
+  Only the owner can delete the place or change its managers. The contract template, lessor details and bill settings always come from the owner's account. A manager who rents a unit there is only the renter on their own records.
 - `property_photo`: photo URLs. Uploads go to Vercel Blob when `BLOB_READ_WRITE_TOKEN` is set, otherwise to `./.uploads` for local development.
 - `application`: a renter's application to a property; owners approve or reject.
 
-Access rules (owners edit only their own listings, renters see only their own applications) are enforced
+Access rules (owners edit only the listings they own or manage, renters see only their own applications) are enforced
 in server code, since Neon has no built-in row level security tied to logins.
 
 ## Roadmap

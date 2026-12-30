@@ -4,8 +4,9 @@ import { db } from "@/db";
 import { application, inspection, inspectionPhoto, property } from "@/db/schema";
 import { isUuid } from "./booking";
 import type { InspectionKind } from "./inspection";
+import { onOwnersSide } from "./manage";
 
-/** An application with its checklists and move-out request, as seen by its renter or the unit's owner. Null for anyone else. */
+/** An application with its checklists and move-out request, as seen by its renter, or the unit's owner and managers (isOwner). Null for anyone else. */
 export async function tenancyFor(applicationId: string, userId: string) {
   if (!isUuid(applicationId)) return null;
   const contact = { columns: { id: true, name: true, email: true, phone: true } } as const;
@@ -19,7 +20,7 @@ export async function tenancyFor(applicationId: string, userId: string) {
     },
   });
   if (!row) return null;
-  const isOwner = row.property.ownerId === userId;
+  const isOwner = await onOwnersSide(userId, { propertyId: row.property.id, renterId: row.renterId });
   if (!isOwner && row.renterId !== userId) return null;
   const { inspections, ...rest } = row;
   const checklist = (kind: InspectionKind) => inspections.find((i) => i.kind === kind) ?? null;

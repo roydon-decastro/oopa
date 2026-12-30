@@ -113,6 +113,13 @@
       "when": 1798457872388,
       "tag": "0016_bills",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798604624537,
+      "tag": "0017_managers",
+      "breakpoints": true
     }
   ]
 }

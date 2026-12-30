@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { application } from "@/db/schema";
+import { onOwnersSide } from "@/lib/manage";
 import { requireUser } from "@/lib/session";
 import { formatPHP } from "@/lib/format";
 import { APP_STATUS } from "@/lib/status";
@@ -26,10 +27,10 @@ export default async function LeaseView({ params, searchParams }: {
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const row = await db.query.application.findFirst({
     where: eq(application.id, id),
-    with: { lease: true, contract: { columns: { id: true } }, property: { columns: { id: true, title: true, ownerId: true } }, renter: { columns: { email: true } } },
+    with: { lease: true, contract: { columns: { id: true } }, property: { columns: { id: true, title: true } }, renter: { columns: { email: true } } },
   });
-  // Only the renter who sent it and the listing's owner can see a lease application.
-  const isOwner = row?.property.ownerId === user.id;
+  // Only the renter who sent it and the listing's owner and managers can see a lease application.
+  const isOwner = !!row && await onOwnersSide(user.id, row);
   if (!row || !row.lease || (row.renterId !== user.id && !isOwner)) notFound();
   const f = row.lease.form as LeaseFormData;
   const t = row.lease.terms as LeaseTerms;

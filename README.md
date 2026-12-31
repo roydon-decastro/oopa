@@ -58,6 +58,14 @@ Follows two reference pictures from the owner: soft grey-green page (`#EEF1EE`),
 - The pictures in `public/images` are original 3D renders made for Athom, not photos of real places. `house.webp` has a see-through sky so the home page headline can sit behind the roof.
 - Places without photos get a drawing by property type (`src/components/SceneArt.tsx`), with a "No photo yet" label on public pages. Don't use the renders there: they could pass for the real place.
 
+## Android app
+
+`android/` is a small app that shows the live site full screen. It adds what a page can't do inside an app: choosing or taking photos, phone and email links, downloading bill PDFs, printing, copying links, and a "Can't reach Athom" screen. Site changes appear in it straight away, so a new version is only needed when something in `android/` changes.
+
+- Build it with `android/build.sh`. The top of that file lists what it needs, including the signing key, which is not in this public repository. No Android Studio or Gradle.
+- The site's address is `site_url` in `android/app/src/main/res/values/strings.xml`. Change it when Athom gets its own address, and build a new version.
+- The app id is `ph.athom.app`. It can't change once the app is on Google Play.
+
 ## Roadmap
 
 1. ✅ Project setup

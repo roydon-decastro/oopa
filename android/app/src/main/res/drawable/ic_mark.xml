@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The mark from public/icon.svg, centred in the 108dp launcher icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="2" android:scaleY="2" android:translateX="14" android:translateY="15">
+        <path android:fillColor="#FFFFFF" android:pathData="M12,29V18a8,8 0,0 1,16 0v11h-4.5V18a3.5,3.5 0,0 0,-7 0v2.5h7v3.8h-7V29Z" />
+    </group>
+</vector>

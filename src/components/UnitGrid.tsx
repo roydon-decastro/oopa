@@ -130,7 +130,7 @@ export default function UnitGrid({ buildingId, units, floorCount, dorm = false }
       </div>
       )}
 
-      <div className={`sticky top-0 z-10 mt-6 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 text-sm shadow-sm ${pending ? "opacity-60" : ""}`}>
+      <div className={`sticky top-0 z-10 mt-6 flex flex-wrap items-center gap-2 card p-3 text-sm ${pending ? "opacity-60" : ""}`}>
         {selected.length === 0 ? (
           <span className="text-slate-500">Tip: tick {word}s (or a whole floor) to update them together.</span>
         ) : (
@@ -181,7 +181,7 @@ export default function UnitGrid({ buildingId, units, floorCount, dorm = false }
             )}
           </div>
         ) : (
-          <div key={f} className="rounded-xl border border-slate-200 p-3">
+          <div key={f} className="card p-3">
             <label className="mb-2 flex items-center gap-2 text-sm font-semibold">
               <input type="checkbox" className="size-4 accent-emerald-700"
                 checked={units.filter((u) => (u.floor ?? 1) === f).every((u) => selected.includes(u.id))}
@@ -195,9 +195,9 @@ export default function UnitGrid({ buildingId, units, floorCount, dorm = false }
                     checked={selected.includes(u.id)} onChange={() => toggle(u.id)} />
                   <Link href={`/dashboard/properties/${u.id}/edit`} className="block">
                     <p className="text-lg font-bold">{u.unitLabel}</p>
-                    {u.commercial && <p className="mb-0.5 w-fit rounded bg-violet-100 px-1.5 py-0.5 text-xs font-medium text-violet-800">Commercial</p>}
-                    {u.bnb && <p className="mb-0.5 w-fit rounded bg-orange-100 px-1.5 py-0.5 text-xs font-medium text-orange-800">Bed &amp; breakfast</p>}
-                    <p className="text-xs font-medium text-slate-600">{u.removed ? "Taken down by Oopa" : (u.bnb ? BNB_LABEL : u.bedsTotal != null ? DORM_LABEL : LABEL)[u.status]}</p>
+                    {u.commercial && <p className="mb-0.5 w-fit rounded-full bg-violet-100 px-1.5 py-0.5 text-xs font-medium text-violet-800">Commercial</p>}
+                    {u.bnb && <p className="mb-0.5 w-fit rounded-full bg-orange-100 px-1.5 py-0.5 text-xs font-medium text-orange-800">Bed &amp; breakfast</p>}
+                    <p className="text-xs font-medium text-slate-600">{u.removed ? "Taken down by Athom" : (u.bnb ? BNB_LABEL : u.bedsTotal != null ? DORM_LABEL : LABEL)[u.status]}</p>
                     {u.vacantFrom && !u.removed && (u.vacantFrom > todayPH()
                       ? <p className="text-xs font-medium text-sky-800">Listed · free {shortDate(u.vacantFrom)}</p>
                       : <p className="text-xs font-medium text-amber-800">Listed · was due free {shortDate(u.vacantFrom)}</p>)}
@@ -207,11 +207,11 @@ export default function UnitGrid({ buildingId, units, floorCount, dorm = false }
                   {u.bedsTotal != null && (
                     <div className="mt-1 flex items-center gap-1 text-xs">
                       <button type="button" aria-label={`One less bed taken in room ${u.unitLabel}`} disabled={pending || u.bedsTaken <= 0}
-                        className="size-6 rounded border border-slate-300 bg-white disabled:opacity-40"
+                        className="size-6 rounded-full border border-slate-300 bg-white disabled:opacity-40"
                         onClick={() => start(() => adjustBeds(u.id, -1))}>−</button>
                       <span className="min-w-16 text-center font-medium">{u.bedsTaken}/{u.bedsTotal} beds</span>
                       <button type="button" aria-label={`One more bed taken in room ${u.unitLabel}`} disabled={pending || u.bedsTaken >= u.bedsTotal}
-                        className="size-6 rounded border border-slate-300 bg-white disabled:opacity-40"
+                        className="size-6 rounded-full border border-slate-300 bg-white disabled:opacity-40"
                         onClick={() => start(() => adjustBeds(u.id, 1))}>+</button>
                     </div>
                   )}
@@ -262,7 +262,7 @@ export default function UnitGrid({ buildingId, units, floorCount, dorm = false }
 
 function Stat({ label, value, tone = "" }: { label: string; value: number | string; tone?: string }) {
   return (
-    <div className="min-w-24 rounded-lg border border-slate-200 px-4 py-2">
+    <div className="card min-w-24 px-5 py-3">
       <p className="text-xs text-slate-500">{label}</p>
       <p className={`text-xl font-bold ${tone}`}>{value}</p>
     </div>

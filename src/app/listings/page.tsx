@@ -6,7 +6,7 @@ import { publicListing } from "@/lib/visibility";
 import PropertyCard from "@/components/PropertyCard";
 import { PROPERTY_TYPES } from "@/lib/ph";
 
-export const metadata = { title: "Browse rentals · Oopa" };
+export const metadata = { title: "Browse rentals · Athom" };
 
 const PAGE_SIZE = 12;
 
@@ -63,45 +63,45 @@ export default async function ListingsPage({ searchParams }: { searchParams: Pro
   };
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-10">
-      <h1 className="text-3xl font-bold">Rentals{q ? ` in ${q}` : " across the Philippines"}</h1>
+    <main className="mx-auto max-w-7xl px-4 py-10">
+      <h1 className="page-title">Rentals{q ? ` in ${q}` : " across the Philippines"}</h1>
 
-      <form className="mt-6 grid gap-3 rounded-xl border border-slate-200 p-4 sm:grid-cols-3 lg:grid-cols-8">
-        <input className="input lg:col-span-2" name="city" defaultValue={sp.city} placeholder="City, barangay or area" />
-        <select className="input" name="type" defaultValue={sp.type ?? ""}>
+      <form className="mt-6 grid gap-3 card p-4 sm:grid-cols-3 lg:grid-cols-[2fr_1.2fr_1fr_1fr_1.4fr_1.1fr_1.3fr]">
+        <input className="input" name="city" aria-label="City, barangay or area" defaultValue={sp.city} placeholder="City, barangay or area" />
+        <select className="input" name="type" aria-label="Type" defaultValue={sp.type ?? ""}>
           <option value="">Any type</option>
           {PROPERTY_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
-        <input className="input" name="min" type="number" min={0} defaultValue={sp.min} placeholder={nightly ? "Min ₱/night" : "Min ₱"} />
-        <input className="input" name="max" type="number" min={0} defaultValue={sp.max} placeholder={nightly ? "Max ₱/night" : "Max ₱"} />
-        <select className="input" name="beds" defaultValue={sp.beds ?? ""}>
+        <input className="input" name="min" aria-label="Lowest price" type="number" min={0} defaultValue={sp.min} placeholder={nightly ? "Min ₱/night" : "Min ₱"} />
+        <input className="input" name="max" aria-label="Highest price" type="number" min={0} defaultValue={sp.max} placeholder={nightly ? "Max ₱/night" : "Max ₱"} />
+        <select className="input" name="beds" aria-label="Bedrooms" defaultValue={sp.beds ?? ""}>
           <option value="">Any bedrooms</option>
           {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}+ BR</option>)}
         </select>
-        <select className="input" name="for" defaultValue={sp.for ?? ""}>
+        <select className="input" name="for" aria-label="Who it is for" defaultValue={sp.for ?? ""}>
           <option value="">Anyone</option>
           <option value="female">For women</option>
           <option value="male">For men</option>
         </select>
-        <select className="input" name="sort" defaultValue={sp.sort ?? "newest"}>
+        <select className="input" name="sort" aria-label="Sort by" defaultValue={sp.sort ?? "newest"}>
           <option value="newest">Newest</option>
           <option value="price_asc">Lowest price</option>
           <option value="price_desc">Highest price</option>
         </select>
-        <div className="flex gap-2 sm:col-span-3 lg:col-span-8">
+        <div className="flex gap-2 sm:col-span-3 lg:col-span-7">
           <button className="btn">Search</button>
           <Link href="/listings" className="btn-outline">Clear</Link>
         </div>
       </form>
 
-      <p className="mt-6 text-sm text-slate-600">{total} {total === 1 ? "place" : "places"} found</p>
+      <p className="mt-8 text-slate-600">{total} {total === 1 ? "place" : "places"} found</p>
 
       {rows.length === 0 ? (
         <div className="mt-6 rounded-xl border border-dashed border-slate-300 p-12 text-center text-slate-600">
           No rentals match your search yet. Try a nearby city or a wider price range.
         </div>
       ) : (
-        <div className="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {rows.map((p) => <PropertyCard key={p.id} p={p} />)}
         </div>
       )}

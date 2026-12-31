@@ -8,8 +8,8 @@ import { CIVIL_STATUS, type LessorProfileData } from "@/lib/contract";
 export default function LessorProfileForm({ name, profile }: { name: string; profile: LessorProfileData }) {
   const [state, action, pending] = useActionState<TemplateState, FormData>(saveLessorProfile, undefined);
   return (
-    <form action={action} className="rounded-xl border border-slate-200 p-5">
-      <h2 className="font-semibold">Your details</h2>
+    <form action={action} className="card p-5">
+      <h2 className="subsection-title">Your details</h2>
       <p className="mt-1 text-sm text-slate-600">Filled in automatically on every contract you prepare. You can still change them on each contract.</p>
       <datalist id="civil-status-profile">{CIVIL_STATUS.map((c) => <option key={c} value={c} />)}</datalist>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">

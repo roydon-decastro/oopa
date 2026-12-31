@@ -9,7 +9,7 @@ import { ISSUE_STATUS, categoryLabel, issueTime, nextStatuses } from "@/lib/issu
 import { issueFor } from "@/lib/issue-access";
 import { requireUser } from "@/lib/session";
 
-export const metadata = { title: "Issue · Oopa", robots: { index: false, follow: false } };
+export const metadata = { title: "Issue · Athom", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 function Entry({ name, mine, at, body, photos }: { name: string; mine: boolean; at: Date; body: string; photos: string[] }) {
@@ -52,7 +52,7 @@ export default async function IssuePage({ params, searchParams }: { params: Prom
         {i.urgent && <span className="rounded-full bg-red-100 px-2 py-0.5 text-red-800">Urgent</span>}
         <span className="text-slate-500">{categoryLabel(i.category)}</span>
       </div>
-      <h1 className="mt-1 break-words text-3xl font-bold">{i.title}</h1>
+      <h1 className="mt-1 break-words page-title">{i.title}</h1>
       <p className="mt-1 text-slate-600">{i.property.title}</p>
       <p className="mt-1 text-sm text-slate-600">
         {i.isOwner ? "Raised by" : "Owner:"} {other.name} · {other.phone && <><a className="underline" href={`tel:${other.phone}`}>{other.phone}</a> · </>}

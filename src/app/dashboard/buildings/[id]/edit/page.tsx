@@ -10,7 +10,7 @@ import { deleteBuildingPhotos, updateBuilding } from "@/app/dashboard/buildings/
 import { managesBuilding } from "@/lib/manage";
 import { requireOwner } from "@/lib/session";
 
-export const metadata = { title: "Edit building · Oopa" };
+export const metadata = { title: "Edit building · Athom" };
 
 export default async function EditBuildingPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -24,7 +24,7 @@ export default async function EditBuildingPage({ params }: { params: Promise<{ i
   return (
     <main className="mx-auto max-w-3xl px-4 py-10">
       <Link href={`/dashboard/buildings/${id}`} className="text-sm text-slate-500 hover:text-emerald-700">← {b.name}</Link>
-      <h1 className="mb-8 mt-2 text-3xl font-bold">Edit building</h1>
+      <h1 className="mb-8 mt-2 page-title">Edit building</h1>
       {b.photos.length > 0 && <PhotoManager photos={b.photos} onDelete={deleteBuildingPhotos.bind(null, b.id)} />}
       <BuildingForm action={updateBuilding.bind(null, b.id)} initial={b} />
       {b.ownerId === user.id && <DeleteBuilding id={b.id} />}

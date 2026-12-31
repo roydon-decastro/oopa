@@ -8,7 +8,7 @@ import { publicListing } from "@/lib/visibility";
 import { PAGE_SIZE, Pager, dateFmt, pageNum, qs } from "../ui";
 import ListingModeration from "./ListingModeration";
 
-export const metadata = { title: "Listings · Admin · Oopa" };
+export const metadata = { title: "Listings · Admin · Athom" };
 
 const FILTERS = [["", "All"], ["live", "Live"], ["removed", "Taken down"]] as const;
 
@@ -39,7 +39,7 @@ export default async function AdminListings({ searchParams }: { searchParams: Pr
 
   return (
     <div>
-      <h1 className="text-3xl font-bold">Listings</h1>
+      <h1 className="page-title">Listings</h1>
       <form className="mt-6 flex flex-wrap gap-2">
         <input name="q" defaultValue={q} placeholder="Search title, city or owner" className="input max-w-sm min-w-0 flex-1" />
         {show && <input type="hidden" name="show" value={show} />}
@@ -57,7 +57,7 @@ export default async function AdminListings({ searchParams }: { searchParams: Pr
       </div>
       <p className="mt-4 text-sm text-slate-500">{total.toLocaleString("en-PH")} listing{total === 1 ? "" : "s"}</p>
 
-      <ul className="mt-2 divide-y divide-slate-200 rounded-xl border border-slate-200 text-sm">
+      <ul className="mt-2 divide-y divide-slate-200 card text-sm">
         {rows.length === 0 && <li className="p-6 text-center text-slate-500">No listings match.</li>}
         {rows.map((r) => (
           <li key={r.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-start">

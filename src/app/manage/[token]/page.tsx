@@ -4,7 +4,7 @@ import { AcceptInvite } from "@/components/ManagerForms";
 import { inviteFor } from "@/lib/manage-invite";
 import { getSession } from "@/lib/session";
 
-export const metadata = { title: "Invitation to manage a property · Oopa", robots: { index: false, follow: false } };
+export const metadata = { title: "Invitation to manage a property · Athom", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 export default async function InvitePage({ params }: { params: Promise<{ token: string }> }) {
@@ -13,7 +13,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
   if (!invite) {
     return (
       <main className="mx-auto max-w-xl px-4 py-16 text-center">
-        <h1 className="text-2xl font-bold">This invitation doesn&apos;t work anymore</h1>
+        <h1 className="page-title">This invitation doesn&apos;t work anymore</h1>
         <p className="mt-3 text-slate-600">It was already used, cancelled or has expired. Ask the owner for a new one.</p>
         {session && <Link href="/dashboard" className="btn mt-6">Go to My listings</Link>}
       </main>
@@ -22,8 +22,8 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
   const next = `/manage/${token}`;
   return (
     <main className="mx-auto max-w-xl px-4 py-12">
-      <p className="text-sm font-semibold uppercase tracking-wide text-emerald-700">Invitation</p>
-      <h1 className="mt-1 text-3xl font-bold">Manage {invite.name}</h1>
+      <p className="text-sm font-medium text-emerald-700">Invitation</p>
+      <h1 className="mt-1 page-title">Manage {invite.name}</h1>
       <p className="mt-4 text-slate-700">
         {invite.owner.name} wants you to manage {invite.place.kind === "building" ? "this building and all its units" : "this property"} with them. You&apos;ll be able to edit the listing,
         answer applications and bookings, prepare contracts, and handle bills, issues, move-ins and move-outs.

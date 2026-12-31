@@ -7,7 +7,7 @@ import { isUuid } from "@/lib/booking";
 import { managesBuilding } from "@/lib/manage";
 import { requireOwner } from "@/lib/session";
 
-export const metadata = { title: "Managers · Oopa" };
+export const metadata = { title: "Managers · Athom" };
 
 export default async function BuildingManagers({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

@@ -1,4 +1,6 @@
-# Oopa
+# Athom
+
+Called Oopa until December 2026. The repository, the npm package, the web address and older SQL files keep that name.
 
 Rental marketplace for the Philippines: owners list properties, renters browse and apply.
 
@@ -36,7 +38,7 @@ Changing the schema: edit `src/db/schema.ts`, run `npm run db:generate`, then `n
   Only someone with an approved application or a confirmed booking for the unit can raise one (`src/lib/issue-access.ts`). Their photos are URLs in the `photos` columns.
 - `inspection`, `inspection_photo`: the move-in and move-out checklists an owner fills in for an approved application (`src/lib/inspection.ts`). The renter sees one once it's sent, then confirms it or comments; editing a sent one asks them again.
   For sub-metered units, sending also saves the readings in `meter_reading`: the move-in reading as a starting point with no charge, the move-out reading with its charge.
-  A move-out checklist also holds the deposit: repair costs on its items, other deductions in `settlement`. The amount to return is worked out by `settle()`, not stored. Oopa doesn't move any money.
+  A move-out checklist also holds the deposit: repair costs on its items, other deductions in `settlement`. The amount to return is worked out by `settle()`, not stored. Athom doesn't move any money.
 - `move_out`: a renter's notice that they're leaving, with an inspection time that either side can propose and the other agrees to. The move-out is finished once the move-out checklist is sent.
 - `property_manager`: people who manage a standalone property, or a building with all its units, together with its owner. The owner invites them by email, which gives a secret link (`/manage/<token>`, 14 days) that only an account with that address can accept.
   Every owner-side check goes through `src/lib/manage.ts` (`manages`, `managesBuilding`, `canManage`, `onOwnersSide`): use those, not `owner_id`, for new owner features, and `teamEmails` for news about a property.
@@ -46,6 +48,15 @@ Changing the schema: edit `src/db/schema.ts`, run `npm run db:generate`, then `n
 
 Access rules (owners edit only the listings they own or manage, renters see only their own applications) are enforced
 in server code, since Neon has no built-in row level security tied to logins.
+
+## Design
+
+Follows two reference pictures from the owner: soft grey-green page (`#EEF1EE`), white rounded panels, black pill buttons, sage bands and Syne lettering.
+
+- Colours, type and shared classes (`display-title`, `page-title`, `section-title`, `card`, `pill`, `btn`, `input`) live in `src/app/globals.css`. Tailwind's colour names are re-tuned there (`emerald` is sage and black), so change a colour there and not on a page. Emails and the bill PDF can't use the CSS and repeat the hex values.
+- Fonts are bundled from npm. Syne has no peso sign, so ₱ falls back to Albert Sans.
+- The pictures in `public/images` are original 3D renders made for Athom, not photos of real places. `house.webp` has a see-through sky so the home page headline can sit behind the roof.
+- Places without photos get a drawing by property type (`src/components/SceneArt.tsx`), with a "No photo yet" label on public pages. Don't use the renders there: they could pass for the real place.
 
 ## Roadmap
 

@@ -9,7 +9,7 @@ import { leaseTermsFor } from "@/lib/lease";
 import { submitLease } from "@/app/applications/actions";
 import LeaseApplicationForm from "@/components/LeaseApplicationForm";
 
-export const metadata = { title: "Lease application · Oopa", robots: { index: false, follow: false } };
+export const metadata = { title: "Lease application · Athom", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 export default async function ApplyPage({ params }: { params: Promise<{ token: string }> }) {
@@ -19,7 +19,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ token: s
   if (!p) {
     return (
       <main className="mx-auto max-w-xl px-4 py-16 text-center">
-        <h1 className="text-2xl font-bold">This application link isn&apos;t valid</h1>
+        <h1 className="page-title">This application link isn&apos;t valid</h1>
         <p className="mt-3 text-slate-600">It may have been replaced by a newer link, or the listing was removed. Ask the owner to send you a new link.</p>
         <Link href="/listings" className="btn mt-6">Browse rentals</Link>
       </main>
@@ -29,8 +29,8 @@ export default async function ApplyPage({ params }: { params: Promise<{ token: s
   const terms = leaseTermsFor(p, p.building);
   const header = (
     <>
-      <p className="text-sm font-semibold uppercase tracking-wide text-emerald-700">Lease application form</p>
-      <h1 className="mt-1 text-3xl font-bold">{p.title}</h1>
+      <p className="text-sm font-medium text-emerald-700">Lease application form</p>
+      <h1 className="mt-1 page-title">{p.title}</h1>
       <p className="mt-1 text-slate-600">Owner: {p.owner.name}</p>
     </>
   );
@@ -40,7 +40,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ token: s
       <main className="mx-auto max-w-xl px-4 py-12">
         {header}
         <p className="mt-6 text-slate-700">
-          {p.owner.name} sent you this link to apply for the lease. Create a free Oopa account or log in to fill in the form.
+          {p.owner.name} sent you this link to apply for the lease. Create a free Athom account or log in to fill in the form.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <Link href={`/signup?next=/apply/${token}`} className="btn">Create an account</Link>

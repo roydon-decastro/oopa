@@ -10,7 +10,7 @@ import { DEFAULT_CONTRACT_TEMPLATE, upgradeTemplate } from "@/lib/contract-templ
 import ContractTemplateForm from "@/components/ContractTemplateForm";
 import LessorProfileForm from "@/components/LessorProfileForm";
 
-export const metadata = { title: "My contract template · Oopa" };
+export const metadata = { title: "My contract template · Athom" };
 export const dynamic = "force-dynamic";
 
 export default async function ContractTemplatePage({ searchParams }: { searchParams: Promise<{ reset?: string; type?: string }> }) {
@@ -28,35 +28,35 @@ export default async function ContractTemplatePage({ searchParams }: { searchPar
   return (
     <main className="mx-auto max-w-4xl px-4 py-10">
       <Link href="/dashboard" className="text-sm text-slate-500 hover:text-emerald-700">← My listings</Link>
-      <h1 className="mt-2 text-3xl font-bold">My contract template</h1>
+      <h1 className="mt-2 page-title">My contract template</h1>
       <nav aria-label="Template" className="mt-4 flex w-fit gap-1 rounded-lg bg-slate-100 p-1 text-sm">
         {tab("/dashboard/contract-template", "Contract of lease", !bnb)}
         {tab("/dashboard/contract-template?type=bnb", "Short stays (bed and breakfast)", bnb)}
       </nav>
       {bnb ? <p className="mt-4 text-slate-600">
         Guests read and sign this agreement when they book one of your bed and breakfast units, and you sign it by confirming the booking.
-        You don&apos;t need to replace anything in [BRACKETS]: Oopa fills in the guest, dates, prices and house rules for each booking.
+        You don&apos;t need to replace anything in [BRACKETS]: Athom fills in the guest, dates, prices and house rules for each booking.
       </p> : <p className="mt-4 text-slate-600">
         Every contract you prepare starts from this wording. You don&apos;t need to replace anything in [BRACKETS]: when you prepare a
-        contract, Oopa shows a <strong>Contract details</strong> form already filled in from your details below, the listing and the
+        contract, Athom shows a <strong>Contract details</strong> form already filled in from your details below, the listing and the
         renter&apos;s lease application, and puts those answers into the contract for you.
       </p>}
       <div className="mt-6">
         <LessorProfileForm name={me?.name ?? ""} profile={profile.success ? profile.data : { civilStatus: "", citizenship: "", address: "" }} />
       </div>
-      <h2 className="mt-10 text-xl font-semibold">{bnb ? "Agreement wording" : "Contract wording"}</h2>
+      <h2 className="mt-10 section-title">{bnb ? "Agreement wording" : "Contract wording"}</h2>
       <p className="mt-1 text-sm text-slate-600">
         {bnb
           ? "Optional. Prices, times, fees and house rules come from each unit, so change the wording only if you want different terms for all your bookings. Agreements already signed don\u2019t change when you edit this."
           : "Optional. Change the wording only if you want different terms for all your contracts, such as the rent due day, penalties or rules. Contracts you already prepared don\u2019t change when you edit this."}
       </p>
-      {reset && <p className="mt-4 rounded-md bg-emerald-50 px-4 py-3 text-sm text-emerald-800">Your template is back to Oopa&apos;s default.</p>}
+      {reset && <p className="mt-4 rounded-md bg-emerald-50 px-4 py-3 text-sm text-emerald-800">Your template is back to Athom&apos;s default.</p>}
       <p className="mt-4 text-sm text-slate-600">
-        {own ? "You're using your own saved template." : "You're using Oopa's default template. Save it to make it your own."}
+        {own ? "You're using your own saved template." : "You're using Athom's default template. Save it to make it your own."}
         {" "}Please have a lawyer check your template before you rely on it.
       </p>
 
-      <details className="mt-6 rounded-xl border border-slate-200 p-4 text-sm">
+      <details className="mt-6 card p-4 text-sm">
         <summary className="cursor-pointer font-semibold">What the words in [BRACKETS] are, and how to format</summary>
         <p className="mt-3 text-slate-600">{bnb ? "Each one is filled in from the booking and the unit." : "Each one is replaced by an answer from the Contract details form."} Keep them where you want that answer to appear.</p>
         <table className="mt-3 w-full">

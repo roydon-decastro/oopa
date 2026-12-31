@@ -6,7 +6,7 @@ import { formatPHP } from "@/lib/format";
 import { APP_STATUS } from "@/lib/status";
 import { PAGE_SIZE, Pager, dateFmt, pageNum, qs } from "../ui";
 
-export const metadata = { title: "Applications · Admin · Oopa" };
+export const metadata = { title: "Applications · Admin · Athom" };
 
 const STATUSES = ["", "submitted", "reviewing", "approved", "rejected", "withdrawn"] as const;
 type AppStatus = Exclude<(typeof STATUSES)[number], "">;
@@ -38,7 +38,7 @@ export default async function AdminApplications({ searchParams }: { searchParams
 
   return (
     <div>
-      <h1 className="text-3xl font-bold">Applications</h1>
+      <h1 className="page-title">Applications</h1>
       <p className="mt-2 text-sm text-slate-600">Read-only. Owners accept or decline applications from their own dashboard.</p>
       <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
         {STATUSES.map((s) => (
@@ -51,7 +51,7 @@ export default async function AdminApplications({ searchParams }: { searchParams
       </div>
       <p className="mt-4 text-sm text-slate-500">{total.toLocaleString("en-PH")} application{total === 1 ? "" : "s"}</p>
 
-      <ul className="mt-2 divide-y divide-slate-200 rounded-xl border border-slate-200 text-sm">
+      <ul className="mt-2 divide-y divide-slate-200 card text-sm">
         {rows.length === 0 && <li className="p-6 text-center text-slate-500">No applications match.</li>}
         {rows.map((r) => (
           <li key={r.id} className="p-4">

@@ -11,9 +11,10 @@ import { slotLabel, waitingFor } from "@/lib/inspection";
 import { isBnb, shortDate, todayPH } from "@/lib/stay";
 import { isCommercial } from "@/lib/units";
 import { STATUS_LABEL } from "@/lib/ph";
+import SceneArt from "@/components/SceneArt";
 import ListingActions from "@/components/ListingActions";
 
-export const metadata = { title: "My listings · Oopa" };
+export const metadata = { title: "My listings · Athom" };
 
 const BANNERS: Record<string, string> = {
   published: "Your listing is live.",
@@ -73,7 +74,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   return (
     <main className="mx-auto max-w-5xl px-4 py-10">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold">My listings</h1>
+        <h1 className="page-title">My listings</h1>
         <div className="flex flex-wrap gap-2">
           <Link href="/dashboard/applications" className="btn-outline">Applications</Link>
           <Link href="/dashboard/issues" className="btn-outline">Issues{issues.length > 0 && ` (${issues.length})`}</Link>
@@ -132,7 +133,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
       {buildings.length > 0 && (
         <section className="mt-8">
-          <h2 className="text-xl font-semibold">Buildings</h2>
+          <h2 className="section-title">Buildings</h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             {buildings.map((b) => {
               const rentable = b.units.filter((u) => u.status !== "archived");
@@ -142,10 +143,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               const vacant = b.units.filter((u) => u.status === "active" && !isBnb(u)).length;
               const pending = b.units.flatMap((u) => u.applications).filter((a) => a.status === "submitted").length;
               return (
-                <Link key={b.id} href={`/dashboard/buildings/${b.id}`} className="flex gap-4 rounded-xl border border-slate-200 p-4 hover:border-emerald-600">
+                <Link key={b.id} href={`/dashboard/buildings/${b.id}`} className="flex gap-4 card p-4 hover:border-emerald-600">
                   <div className="size-20 shrink-0 overflow-hidden rounded-lg bg-slate-100">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {b.photos[0] && <img src={b.photos[0].url} alt="" className="h-full w-full object-cover" />}
+                    {b.photos[0] ? <img src={b.photos[0].url} alt="" className="h-full w-full object-cover" /> : <SceneArt seed={b.id} type="apartment" />}
                   </div>
                   <div className="min-w-0">
                     <p className="truncate font-semibold">{b.name}</p>
@@ -167,7 +168,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </section>
       )}
 
-      {buildings.length > 0 && listings.length > 0 && <h2 className="mt-10 text-xl font-semibold">Other properties</h2>}
+      {buildings.length > 0 && listings.length > 0 && <h2 className="mt-10 section-title">Other properties</h2>}
       {listings.length === 0 && buildings.length > 0 ? null : listings.length === 0 ? (
         <div className="mt-10 rounded-xl border border-dashed border-slate-300 p-12 text-center">
           <p className="text-lg font-medium">You haven&apos;t listed a property yet</p>
@@ -178,7 +179,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           </div>
         </div>
       ) : (
-        <ul className="mt-8 divide-y divide-slate-200 rounded-xl border border-slate-200">
+        <ul className="mt-8 divide-y divide-slate-200 card">
           {listings.map((l) => (
             <li key={l.id} className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
               <div className="aspect-[4/3] w-full shrink-0 overflow-hidden rounded-lg bg-slate-100 sm:w-36">
@@ -186,7 +187,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={l.photos[0].url} alt="" className="h-full w-full object-cover" />
                 ) : (
-                  <div className="flex h-full items-center justify-center text-xs text-slate-400">No photo</div>
+                  <SceneArt seed={l.id} type={l.type} />
                 )}
               </div>
               <div className="min-w-0 flex-1">
@@ -196,7 +197,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                   </span>
                   {l.removedAt && (
                     <Link href={`/dashboard/properties/${l.id}/edit`} className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800 hover:underline">
-                      Taken down by Oopa · see why
+                      Taken down by Athom · see why
                     </Link>
                   )}
                   {isBnb(l) ? (

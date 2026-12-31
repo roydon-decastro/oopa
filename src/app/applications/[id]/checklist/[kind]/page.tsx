@@ -9,8 +9,9 @@ import { issueTime } from "@/lib/issue";
 import { requireUser } from "@/lib/session";
 import { shortDate } from "@/lib/stay";
 import { UNIT, UTILITY_LABEL, formatPHP2 } from "@/lib/utilities";
+import UtilityIcon from "@/components/UtilityIcon";
 
-export const metadata = { title: "Checklist · Oopa", robots: { index: false, follow: false } };
+export const metadata = { title: "Checklist · Athom", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 const Badge = ({ c }: { c: Condition | "" }) => c ? <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${CONDITIONS[c].style}`}>{CONDITIONS[c].label}</span> : <span className="text-slate-400">–</span>;
@@ -72,7 +73,7 @@ export default async function ChecklistPage({ params, searchParams }: {
       {t.isOwner && saved && <p className="mb-6 rounded-md bg-emerald-50 px-4 py-3 text-sm text-emerald-800 print:hidden">{saved === "updated" ? "Changes saved." : "Sent."} We emailed {t.renter.name} to check and confirm it.{unit === "occupied" && " The unit is now marked occupied."}</p>}
       {t.isOwner && reading && <p className="mb-6 rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-900 print:hidden">Utility bills already has a later meter reading, so the reading here is only kept on this checklist.</p>}
 
-      <div className="mb-8 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm print:hidden">
+      <div className="mb-8 card bg-slate-50 p-4 text-sm print:hidden">
         {row.confirmedAt ? (
           <p className="text-emerald-800">✓ {t.isOwner ? `${t.renter.name} confirmed` : "You confirmed"} this checklist on {issueTime(row.confirmedAt)}.</p>
         ) : t.isOwner ? (
@@ -85,7 +86,7 @@ export default async function ChecklistPage({ params, searchParams }: {
       </div>
 
       <PrintSheet>
-        <h1 className="text-3xl font-bold print:text-2xl">{KIND_LABEL[kind]}</h1>
+        <h1 className="page-title print:text-2xl">{KIND_LABEL[kind]}</h1>
         <p className="mt-1 font-medium">{t.property.title}</p>
         <p className="text-sm text-slate-600">{[t.property.street, t.property.barangay, t.property.city, t.property.province].filter(Boolean).join(", ")}</p>
         <p className="mt-1 text-sm text-slate-600">Owner: {t.property.owner.name} · Renter: {t.renter.name} · Checked on {shortDate(row.inspectedOn)}</p>
@@ -97,8 +98,8 @@ export default async function ChecklistPage({ params, searchParams }: {
 
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           {meters.map((m) => (
-            <div key={m.u} className="rounded-xl border border-slate-200 p-4">
-              <p className="text-sm text-slate-600">{m.u === "electricity" ? "⚡" : "💧"} {UTILITY_LABEL[m.u]} reading</p>
+            <div key={m.u} className="card p-4">
+              <p className="text-sm text-slate-600"><UtilityIcon utility={m.u} /> {UTILITY_LABEL[m.u]} reading</p>
               <p className="text-2xl font-bold">{m.now != null ? `${m.now.toLocaleString("en-PH")} ${UNIT[m.u]}` : "Not recorded"}</p>
               {m.then != null && <p className="text-sm text-slate-600">At move-in: {m.then.toLocaleString("en-PH")} {UNIT[m.u]}{m.used != null && ` · used ${m.used.toLocaleString("en-PH")} ${UNIT[m.u]}`}</p>}
               <Photos urls={m.photos} label={`${UTILITY_LABEL[m.u]} meter`} />
@@ -108,7 +109,7 @@ export default async function ChecklistPage({ params, searchParams }: {
 
         {byRoom(items).map(([room, list]) => (
           <section key={room} className="mt-6">
-            <h2 className="break-after-avoid text-lg font-semibold">{room}</h2>
+            <h2 className="break-after-avoid subsection-title">{room}</h2>
             <table className="mt-2 w-full table-fixed border-collapse text-left text-sm">
               <thead><tr className="border-b border-slate-300 text-slate-600">
                 <th className="py-2 pr-2 font-medium">Item</th>
@@ -138,8 +139,8 @@ export default async function ChecklistPage({ params, searchParams }: {
           </section>
         ))}
         {(money.depositPhp != null || money.lines.length > 0) && (
-          <section className="mt-8 break-inside-avoid rounded-xl border border-slate-200 p-4">
-            <h2 className="text-lg font-semibold">{money.depositPhp != null ? "Deposit" : "Repairs and charges"}</h2>
+          <section className="mt-8 break-inside-avoid card p-4">
+            <h2 className="subsection-title">{money.depositPhp != null ? "Deposit" : "Repairs and charges"}</h2>
             <dl className="mt-2 space-y-1 text-sm">
               {money.depositPhp != null && <div className="flex justify-between gap-3"><dt>Deposit held</dt><dd>{formatPHP2(money.depositPhp)}</dd></div>}
               {money.lines.map((l, n) => <div key={n} className="flex justify-between gap-3"><dt className="min-w-0 break-words">{l.label}</dt><dd className="shrink-0">−{formatPHP2(l.amountPhp)}</dd></div>)}
@@ -149,8 +150,8 @@ export default async function ChecklistPage({ params, searchParams }: {
             </dl>
           </section>
         )}
-        {row.notes && <section className="mt-6"><h2 className="text-lg font-semibold">Other notes</h2><p className="mt-1 whitespace-pre-line break-words text-sm">{row.notes}</p></section>}
-        {row.renterNote && <section className="mt-6 hidden print:block"><h2 className="text-lg font-semibold">Renter&apos;s comment</h2><p className="mt-1 whitespace-pre-line break-words text-sm">{row.renterNote}</p></section>}
+        {row.notes && <section className="mt-6"><h2 className="subsection-title">Other notes</h2><p className="mt-1 whitespace-pre-line break-words text-sm">{row.notes}</p></section>}
+        {row.renterNote && <section className="mt-6 hidden print:block"><h2 className="subsection-title">Renter&apos;s comment</h2><p className="mt-1 whitespace-pre-line break-words text-sm">{row.renterNote}</p></section>}
         {moveIn && <p className="mt-6 text-sm print:hidden"><Link className="text-emerald-700 underline" href={checklistPath(id, "move_in")}>See the move-in checklist and its photos</Link></p>}
 
         <div className="mt-16 hidden break-inside-avoid grid-cols-2 gap-12 text-sm print:grid">

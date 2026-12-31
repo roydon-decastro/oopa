@@ -9,7 +9,7 @@ export default function IssueReplyForm({ id, to }: { id: string; to: string }) {
   const [busy, setBusy] = useState(false);
   return (
     // The key clears the form once a reply is sent, but not after an error.
-    <form key={state?.sent ?? 0} className="mt-8 space-y-4 rounded-xl border border-slate-200 p-5"
+    <form key={state?.sent ?? 0} className="mt-8 space-y-4 card p-5"
       onSubmit={(e) => { e.preventDefault(); const data = new FormData(e.currentTarget); startTransition(() => action(data)); }}>
       <label className="block"><span className="label">Reply to {to}</span>
         <textarea className="input" name="body" rows={3} maxLength={3000} /></label>

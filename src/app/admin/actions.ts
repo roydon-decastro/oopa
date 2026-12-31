@@ -35,7 +35,7 @@ export async function unsuspendUser(userId: string) {
 
 export async function removeListing(id: string, reason: string) {
   await requireAdmin();
-  const why = reason.trim().slice(0, 300) || "Doesn't follow Oopa's listing rules";
+  const why = reason.trim().slice(0, 300) || "Doesn't follow Athom's listing rules";
   await db.update(property).set({ removedAt: new Date(), removedReason: why }).where(eq(property.id, id));
   refresh();
   revalidatePath(`/listings/${id}`);

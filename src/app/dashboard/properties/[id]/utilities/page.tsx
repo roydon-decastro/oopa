@@ -8,8 +8,9 @@ import DeleteReadingButton from "@/components/DeleteReadingButton";
 import { saveReadings } from "@/app/dashboard/utilities/actions";
 import { meterRows, validDate } from "@/lib/meter-rows";
 import { describeTerms, effectiveTerms, formatPHP2, formatRate, UNIT, UTILITY_LABEL, type Utility } from "@/lib/utilities";
+import UtilityIcon from "@/components/UtilityIcon";
 
-export const metadata = { title: "Utility bills · Oopa" };
+export const metadata = { title: "Utility bills · Athom" };
 
 export default async function PropertyUtilities({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ date?: string }>;
@@ -35,7 +36,7 @@ export default async function PropertyUtilities({ params, searchParams }: {
       <Link href={p.building ? `/dashboard/buildings/${p.building.id}` : "/dashboard"} className="text-sm text-slate-500 hover:text-emerald-700">
         ← {p.building ? p.building.name : "My listings"}
       </Link>
-      <h1 className="mt-2 text-3xl font-bold">Utility bills</h1>
+      <h1 className="mt-2 page-title">Utility bills</h1>
       <p className="text-slate-600">{name}</p>
       <p className="mt-2 text-sm text-slate-600">
         The renter sees each bill as soon as you save its reading. <Link className="text-emerald-700 underline" href="/dashboard/bills">All bills</Link>{" · "}
@@ -57,7 +58,7 @@ export default async function PropertyUtilities({ params, searchParams }: {
 
       {sections.map(({ utility, terms, rows, history }) => (
         <section key={utility} className="mt-10">
-          <h2 className="text-xl font-semibold">{utility === "electricity" ? "⚡" : "💧"} {UTILITY_LABEL[utility]}</h2>
+          <h2 className="section-title"><UtilityIcon utility={utility} /> {UTILITY_LABEL[utility]}</h2>
           <p className="text-sm text-slate-600">
             {describeTerms(terms, utility) ?? "Not set"} ·{" "}
             <Link className="text-emerald-700 underline" href={`/dashboard/properties/${p.id}/edit`}>change</Link>
@@ -66,7 +67,7 @@ export default async function PropertyUtilities({ params, searchParams }: {
             <>
               <div className="mt-4"><MeterEntry utility={utility} date={date} rows={rows} action={saveReadings.bind(null, [p.id])} /></div>
               {history.length > 0 && (
-                <div className="mt-6 overflow-x-auto rounded-xl border border-slate-200">
+                <div className="mt-6 overflow-x-auto card">
                   <table className="w-full min-w-[720px] text-left text-sm">
                     <thead className="bg-slate-50 text-slate-600">
                       <tr><th className="p-3">Date</th><th className="p-3">Reading</th><th className="p-3">Used</th><th className="p-3">Rate</th><th className="p-3 text-right">Bill</th><th className="p-3">Status</th><th className="p-3"></th></tr>

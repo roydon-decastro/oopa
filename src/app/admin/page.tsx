@@ -42,10 +42,10 @@ export default async function AdminOverview() {
 
   return (
     <div>
-      <h1 className="text-3xl font-bold">Overview</h1>
+      <h1 className="page-title">Overview</h1>
       <div className="mt-6 grid grid-cols-2 gap-4 md:grid-cols-3">
         {cards.map((c) => (
-          <Link key={c.label} href={c.href} className="rounded-xl border border-slate-200 p-4 hover:border-emerald-600">
+          <Link key={c.label} href={c.href} className="card p-4 hover:border-emerald-600">
             <p className="text-sm text-slate-500">{c.label}</p>
             <p className="mt-1 text-3xl font-bold">{c.value.toLocaleString("en-PH")}</p>
             <p className="mt-1 text-xs text-slate-500">{c.sub}</p>
@@ -53,11 +53,11 @@ export default async function AdminOverview() {
         ))}
       </div>
 
-      <h2 className="mt-10 text-xl font-semibold">Newest sign-ups</h2>
+      <h2 className="mt-10 section-title">Newest sign-ups</h2>
       {recent.length === 0 ? (
         <p className="mt-3 text-slate-600">No one has signed up yet.</p>
       ) : (
-        <ul className="mt-3 divide-y divide-slate-200 rounded-xl border border-slate-200 text-sm">
+        <ul className="mt-3 divide-y divide-slate-200 card text-sm">
           {recent.map((r) => (
             <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
               <div className="min-w-0">

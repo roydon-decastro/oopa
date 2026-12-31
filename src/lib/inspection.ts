@@ -145,7 +145,7 @@ export function inspectionStatus(i: { sentAt: Date | null; confirmedAt: Date | n
 
 // ---------- Move-out requests ----------
 
-/** Most lease contracts ask for this much notice, including Oopa's default template. */
+/** Most lease contracts ask for this much notice, including Athom's default template. */
 export const USUAL_NOTICE_DAYS = 30;
 
 const slot = {

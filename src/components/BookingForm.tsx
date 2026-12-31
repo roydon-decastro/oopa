@@ -51,7 +51,7 @@ export default function BookingForm({ propertyId, dates, guests, version, templa
       </fieldset>
 
       <section>
-        <h2 className="mb-3 text-lg font-semibold">Short-stay agreement</h2>
+        <h2 className="mb-3 subsection-title">Short-stay agreement</h2>
         <div className="max-h-[28rem] overflow-y-auto rounded-xl border border-slate-300 p-5" tabIndex={0} role="region" aria-label="Short-stay agreement">
           <ContractText body={fillStayAgreement(template, { parties, dates, guests, terms, quote, form: f })} />
         </div>
@@ -71,7 +71,7 @@ export default function BookingForm({ propertyId, dates, guests, version, templa
       {state?.error && <p role="alert" className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">{state.error}</p>}
       <div>
         <button className="btn" disabled={pending}>{pending ? "Sending…" : "Sign and send booking request"}</button>
-        <p className="mt-2 text-xs text-slate-500">Nothing is charged on Oopa. The booking and the agreement take effect only when the host confirms.</p>
+        <p className="mt-2 text-xs text-slate-500">Nothing is charged on Athom. The booking and the agreement take effect only when the host confirms.</p>
       </div>
     </form>
   );

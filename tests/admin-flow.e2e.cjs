@@ -75,8 +75,8 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); };
   assert((await anon.goto(base + listingId)).status() === 404, 'taken-down listing 404 for public');
   assert((await admin.goto(base + listingId)).status() === 200, 'admin can still open it');
   await owner.goto(base + '/dashboard');
-  await owner.waitForSelector('text=Taken down by Oopa');
-  await owner.click('text=Taken down by Oopa');
+  await owner.waitForSelector('text=Taken down by Athom');
+  await owner.click('text=Taken down by Athom');
   await owner.waitForSelector('text=Reason: Fake or scam listing');
   // Owner re-publishing doesn't bring it back
   await owner.goto(base + '/dashboard');

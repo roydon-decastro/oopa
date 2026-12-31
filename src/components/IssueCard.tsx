@@ -12,7 +12,7 @@ type Props = {
 export default function IssueCard({ issue: i, where, replied }: Props) {
   return (
     <li>
-      <Link href={`/issues/${i.id}`} className="block rounded-xl border border-slate-200 p-4 hover:border-emerald-600">
+      <Link href={`/issues/${i.id}`} className="block card p-4 hover:border-emerald-600">
         <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
           <span className={`rounded-full px-2 py-0.5 ${ISSUE_STATUS[i.status].style}`}>{ISSUE_STATUS[i.status].label}</span>
           {i.urgent && i.status !== "resolved" && <span className="rounded-full bg-red-100 px-2 py-0.5 text-red-800">Urgent</span>}

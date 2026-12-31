@@ -20,7 +20,7 @@ export default function CopyApplyLink({ propertyId, compact = false }: { propert
   if (!url) {
     return (
       <button type="button" className={`btn-outline ${compact ? "px-3 py-1.5 text-sm" : ""}`} disabled={pending} onClick={() => load()}>
-        {pending ? "Getting link…" : "🔗 Application link"}
+        {pending ? "Getting link…" : "Application link"}
       </button>
     );
   }

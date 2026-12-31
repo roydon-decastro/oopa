@@ -40,9 +40,9 @@ export default function BookingWidget({ propertyId, nightlyRatePhp, terms, taken
   return (
     <div>
       <div className="flex items-center justify-between">
-        <button type="button" className="rounded px-2 py-1 hover:bg-slate-100 disabled:opacity-30" aria-label="Previous month" disabled={month <= today.slice(0, 7)} onClick={() => shift(-1)}>←</button>
+        <button type="button" className="rounded-full px-2 py-1 hover:bg-slate-100 disabled:opacity-30" aria-label="Previous month" disabled={month <= today.slice(0, 7)} onClick={() => shift(-1)}>←</button>
         <p className="font-semibold" aria-live="polite">{new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-PH", { month: "long", year: "numeric", timeZone: "UTC" })}</p>
-        <button type="button" className="rounded px-2 py-1 hover:bg-slate-100 disabled:opacity-30" aria-label="Next month" disabled={month >= addDays(today, 365).slice(0, 7)} onClick={() => shift(1)}>→</button>
+        <button type="button" className="rounded-full px-2 py-1 hover:bg-slate-100 disabled:opacity-30" aria-label="Next month" disabled={month >= addDays(today, 365).slice(0, 7)} onClick={() => shift(1)}>→</button>
       </div>
       <div className="mt-2 grid grid-cols-7 gap-y-1 text-center text-sm">
         {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((d) => <span key={d} aria-hidden className="text-xs text-slate-500">{d}</span>)}
@@ -83,7 +83,7 @@ export default function BookingWidget({ propertyId, nightlyRatePhp, terms, taken
         </Link>
       ) : <button type="button" className="btn mt-4 w-full" disabled>Choose your dates</button>)}
       {canBook && ready && !signedIn && <Link href={`/login?next=${encodeURIComponent(next)}`} className="mt-2 block text-center text-sm text-emerald-700 underline">I already have an account</Link>}
-      {canBook && <p className="mt-2 text-center text-xs text-slate-500">You won&apos;t pay on Oopa. The host confirms your dates first.</p>}
+      {canBook && <p className="mt-2 text-center text-xs text-slate-500">You won&apos;t pay on Athom. The host confirms your dates first.</p>}
     </div>
   );
 }

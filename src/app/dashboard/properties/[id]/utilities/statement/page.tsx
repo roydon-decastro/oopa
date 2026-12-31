@@ -9,7 +9,7 @@ import { billCharges } from "@/lib/bill";
 import PrintButton from "@/components/PrintButton";
 import { effectiveTerms, formatPHP2, formatRate, UNIT, UTILITY_LABEL, type Utility } from "@/lib/utilities";
 
-export const metadata = { title: "Utility statement · Oopa" };
+export const metadata = { title: "Utility statement · Athom" };
 
 export default async function Statement({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ month?: string }>;
@@ -55,10 +55,10 @@ export default async function Statement({ params, searchParams }: {
         <Link href={`/dashboard/properties/${p.id}/utilities`} className="text-sm text-slate-500 hover:text-emerald-700">← Utility bills</Link>
         <PrintButton />
       </div>
-      <article className="rounded-xl border border-slate-200 p-8 print:border-0 print:p-0">
+      <article className="card p-8 print:border-0 print:p-0">
         <header className="flex justify-between gap-6 border-b border-slate-200 pb-6">
           <div>
-            <h1 className="text-2xl font-bold">Utility statement</h1>
+            <h1 className="page-title">Utility statement</h1>
             <p className="text-slate-600">{monthName}</p>
           </div>
           <div className="text-right text-sm text-slate-600">
@@ -89,7 +89,7 @@ export default async function Statement({ params, searchParams }: {
             </tfoot>
           </table>
         )}
-        <p className="mt-8 text-xs text-slate-500">Generated with Oopa. Please settle together with your monthly rent unless agreed otherwise.</p>
+        <p className="mt-8 text-xs text-slate-500">Generated with Athom. Please settle together with your monthly rent unless agreed otherwise.</p>
       </article>
     </main>
   );

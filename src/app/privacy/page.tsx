@@ -27,7 +27,7 @@ export default function Privacy() {
         <li><strong>Utility bills (owners and renters):</strong> meter readings, charges and amounts owed, when a bill was marked as paid and confirmed, any payment details the renter types in, and the account names and numbers an owner chooses to print on their bills.</li>
         <li><strong>Technical data:</strong> IP address, browser type and log-in session cookies needed to keep you signed in and to protect the site from abuse.</li>
       </ul>
-      <p>We do not ask renters for bank details, or anyone for copies of their IDs, through the site. Oopa doesn&apos;t handle payments: bills are paid directly to the owner. Bring photocopies of your IDs when you sign the contract with the owner.</p>
+      <p>We do not ask renters for bank details, or anyone for copies of their IDs, through the site. Athom doesn&apos;t handle payments: bills are paid directly to the owner. Bring photocopies of your IDs when you sign the contract with the owner.</p>
 
       <h2>2. Why we use it (purpose and legal basis)</h2>
       <ul>

@@ -6,7 +6,7 @@ import { tenancyFor } from "@/lib/inspection-access";
 import { requireUser } from "@/lib/session";
 import { nightsBetween, shortDate, todayPH } from "@/lib/stay";
 
-export const metadata = { title: "Moving out · Oopa", robots: { index: false, follow: false } };
+export const metadata = { title: "Moving out · Athom", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 const SAVED: Record<string, string> = {
@@ -32,7 +32,7 @@ export default async function MoveOutPage({ params, searchParams }: { params: Pr
   return (
     <main className="mx-auto max-w-3xl px-4 py-10">
       <Link href={t.isOwner ? "/dashboard/applications" : "/applications"} className="text-sm text-slate-500 hover:text-emerald-700">← {t.isOwner ? "Applications" : "My applications"}</Link>
-      <h1 className="mt-2 text-3xl font-bold">{t.isOwner ? `${t.renter.name}'s move-out` : "Moving out"}</h1>
+      <h1 className="mt-2 page-title">{t.isOwner ? `${t.renter.name}'s move-out` : "Moving out"}</h1>
       <p className="mt-1 text-slate-600">{t.property.title}</p>
       <p className="mt-1 text-sm text-slate-600">
         {t.isOwner ? "Renter:" : "Owner:"} {other.name} · {other.phone && <><a className="underline" href={`tel:${other.phone}`}>{other.phone}</a> · </>}
@@ -41,7 +41,7 @@ export default async function MoveOutPage({ params, searchParams }: { params: Pr
       {saved && SAVED[saved] && <p className="mt-6 rounded-md bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{SAVED[saved]}</p>}
 
       {m && (
-        <section className="mt-6 rounded-xl border border-slate-200 p-5">
+        <section className="mt-6 card p-5">
           <dl className="grid gap-4 sm:grid-cols-2">
             <div><dt className="text-sm text-slate-500">Move-out date</dt><dd className="text-lg font-semibold">{shortDate(m.moveOutDate)}</dd></div>
             <div><dt className="text-sm text-slate-500">Inspection</dt><dd className="text-lg font-semibold">{slotLabel(m)}</dd>
@@ -67,15 +67,15 @@ export default async function MoveOutPage({ params, searchParams }: { params: Pr
         <>
           {!m && <p className="mt-6 text-slate-700">{t.moveOut ? `${t.renter.name} cancelled their move-out and is staying.` : `${t.renter.name} hasn't asked to move out. They can do it from My applications. If you already agreed on it another way, you can fill in the checklist now.`}</p>}
           {t.status === "approved" && (
-            <section className="mt-6 rounded-xl border border-slate-200 p-5">
-              <h2 className="text-lg font-semibold">On the day of the inspection</h2>
+            <section className="mt-6 card p-5">
+              <h2 className="subsection-title">On the day of the inspection</h2>
               <p className="mt-1 text-sm text-slate-600">Walk through the unit together, take the final meter readings and mark each item{t.move_in?.sentAt ? " next to how it was at move-in" : ""}.</p>
               <Link href={`${checklistPath(id, "move_out")}/edit`} className={`${m?.agreedAt ? "btn" : "btn-outline"} mt-4`}>{t.move_out ? "Continue the move-out checklist" : "Start the move-out checklist"}</Link>
             </section>
           )}
           {m && (
             <>
-              <details className="mt-6 rounded-xl border border-slate-200 p-5" open={waiting === "owner"}>
+              <details className="mt-6 card p-5" open={waiting === "owner"}>
                 <summary className="cursor-pointer font-semibold">Propose another time</summary>
                 <ProposeForm key={slotLabel(m)} id={id} slot={m} today={today} />
               </details>
@@ -87,7 +87,7 @@ export default async function MoveOutPage({ params, searchParams }: { params: Pr
         </>
       ) : m ? (
         <>
-          <details className="mt-6 rounded-xl border border-slate-200 p-5">
+          <details className="mt-6 card p-5">
             <summary className="cursor-pointer font-semibold">Change the date or the inspection time</summary>
             <MoveOutRequestForm key={m.updatedAt.getTime()} id={id} owner={t.property.owner.name} today={today} current={m} />
           </details>

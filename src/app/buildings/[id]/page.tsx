@@ -11,6 +11,7 @@ import { getSession } from "@/lib/session";
 import { formatPHP } from "@/lib/format";
 import { isBnb, shortDate } from "@/lib/stay";
 import { isCommercial } from "@/lib/units";
+import SceneArt from "@/components/SceneArt";
 import { describeTerms, effectiveTerms } from "@/lib/utilities";
 
 const isUuid = (s: string) => /^[0-9a-f-]{36}$/.test(s);
@@ -33,11 +34,11 @@ async function load(id: string) {
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const b = await load((await params).id);
-  if (!b || b.owner.suspendedAt) return { title: "Building not found · Oopa" };
+  if (!b || b.owner.suspendedAt) return { title: "Building not found · Athom" };
   const monthly = b.units.filter((u) => !isBnb(u));
   const from = monthly.length ? ` from ${formatPHP(Math.min(...monthly.map((u) => u.monthlyRentPhp)))}/mo` : "";
   return {
-    title: `${b.name}, ${b.city}: ${b.isDormitory ? "dorm beds" : "units"} for rent${from} · Oopa`,
+    title: `${b.name}, ${b.city}: ${b.isDormitory ? "dorm beds" : "units"} for rent${from} · Athom`,
     description: b.description.slice(0, 160),
     openGraph: { images: b.photos[0] ? [b.photos[0].url] : [] },
   };
@@ -62,11 +63,11 @@ export default async function BuildingPage({ params }: { params: Promise<{ id: s
   const freeBeds = now.reduce((n, u) => n + (bedsLeft(u) ?? 0), 0);
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8">
+    <main className="mx-auto max-w-7xl px-4 py-8">
       <Link href="/listings" className="text-sm text-slate-500 hover:text-emerald-700">← All rentals</Link>
 
-      <div className="mt-4 grid max-h-[420px] grid-cols-4 grid-rows-2 gap-2 overflow-hidden rounded-2xl">
-        {b.photos.length === 0 && <div className="col-span-4 row-span-2 flex aspect-[16/6] items-center justify-center bg-slate-100 text-slate-400">No photos yet</div>}
+      <div className="mt-4 grid max-h-[420px] grid-cols-4 grid-rows-2 gap-2 overflow-hidden rounded-[2rem]">
+        {b.photos.length === 0 && <div className="col-span-4 row-span-2 relative aspect-[16/9] sm:aspect-[16/6]"><SceneArt seed={b.id} type="apartment" wide /><span className="absolute right-4 bottom-4 rounded-full bg-white/90 px-2.5 py-1 text-sm text-slate-700">No photos yet</span></div>}
         {b.photos.slice(0, 5).map((ph, i) => (
           // eslint-disable-next-line @next/next/no-img-element
           <img key={ph.id} src={ph.url} alt=""
@@ -74,13 +75,13 @@ export default async function BuildingPage({ params }: { params: Promise<{ id: s
         ))}
       </div>
 
-      <h1 className="mt-6 text-3xl font-bold">{b.name}</h1>
+      <h1 className="mt-6 page-title">{b.name}</h1>
       <p className="mt-1 text-slate-600">{[b.street, b.barangay, b.city, b.province].filter(Boolean).join(", ")}</p>
       <p className="mt-1 text-sm text-slate-500">{b.floors} floor{b.floors > 1 ? "s" : ""} · {plural(total, dorm && total === totalRooms ? "room" : "unit")} · managed by {b.owner.name}</p>
 
       <div className="mt-8 grid gap-10 lg:grid-cols-3">
-        <section className="lg:col-span-2">
-          <h2 className="text-xl font-semibold">
+        <section className="min-w-0 lg:col-span-2">
+          <h2 className="section-title">
             {dorm
               ? ([
                   freeBeds ? `${plural(freeBeds, "bed")} available in ${plural(homes, "room")}` : "",
@@ -90,7 +91,7 @@ export default async function BuildingPage({ params }: { params: Promise<{ id: s
             {soon > 0 && `, ${soon} available soon`}
           </h2>
           {b.units.length > 0 && (
-            <div className="mt-4 overflow-hidden rounded-xl border border-slate-200">
+            <div className="mt-4 overflow-x-auto card">
               <table className="w-full text-left text-sm">
                 <thead className="bg-slate-50 text-slate-600">
                   <tr><th className="p-3">{dorm ? "Room" : "Unit"}</th><th className="p-3">Floor</th><th className="p-3">{dorm ? "Beds" : "Layout"}</th><th className="hidden p-3 sm:table-cell">Size</th><th className="p-3">Rent</th><th className="p-3">Available</th><th className="p-3"></th></tr>
@@ -113,15 +114,15 @@ export default async function BuildingPage({ params }: { params: Promise<{ id: s
           )}
           {b.description && (
             <>
-              <h2 className="mt-10 text-xl font-semibold">About the building</h2>
+              <h2 className="mt-10 section-title">About the building</h2>
               <p className="mt-2 whitespace-pre-line text-slate-700">{b.description}</p>
             </>
           )}
         </section>
-        <aside className="h-fit space-y-6 rounded-2xl border border-slate-200 p-6">
+        <aside className="h-fit space-y-6 card p-6">
           {(b.genderPolicy || b.curfew || b.houseRules) && (
             <div>
-              <h2 className="font-semibold">House rules</h2>
+              <h2 className="subsection-title">House rules</h2>
               <dl className="mt-2 space-y-1 text-sm text-slate-700">
                 {b.genderPolicy && <div><dt className="inline font-medium">For: </dt><dd className="inline">{GENDER_LABEL[b.genderPolicy]}</dd></div>}
                 {b.curfew && <div><dt className="inline font-medium">Curfew: </dt><dd className="inline">{b.curfew}</dd></div>}
@@ -130,18 +131,18 @@ export default async function BuildingPage({ params }: { params: Promise<{ id: s
             </div>
           )}
           <div>
-            <h2 className="font-semibold">Utilities</h2>
+            <h2 className="subsection-title">Utilities</h2>
             <dl className="mt-2 space-y-1 text-sm text-slate-700">
               {(["electricity", "water"] as const).map((u) => (
-                <div key={u}><dt className="inline font-medium">{u === "electricity" ? "⚡ Electricity: " : "💧 Water: "}</dt>
+                <div key={u}><dt className="inline font-medium">{u === "electricity" ? "Electricity: " : "Water: "}</dt>
                   <dd className="inline">{describeTerms(effectiveTerms(b, null, u), u) ?? "Ask the owner"}</dd></div>
               ))}
             </dl>
           </div>
           {b.amenities.length > 0 && (
             <div>
-              <h2 className="font-semibold">Building amenities</h2>
-              <ul className="mt-3 space-y-1 text-slate-700">{b.amenities.map((a) => <li key={a}>✓ {a}</li>)}</ul>
+              <h2 className="subsection-title">Building amenities</h2>
+              <ul className="mt-3 space-y-1 text-slate-700">{b.amenities.map((a) => <li key={a}>{a}</li>)}</ul>
             </div>
           )}
         </aside>

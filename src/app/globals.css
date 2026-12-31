@@ -1,12 +1,125 @@
 @import "tailwindcss";
 
-body {
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+/*
+  Athom's look: soft grey-green page, white rounded panels, black pill buttons, sage bands, Syne lettering.
+
+  Tailwind's colour names are kept but re-tuned here, so every page follows this palette:
+    slate   = page, lines and text                        emerald = sage for tints, black for actions and links
+    amber   = needs attention                             red     = errors, danger
+    blue/sky = occupied, dates                            violet/orange = unit tags
+  Change a colour here, not on a page.
+*/
+@theme {
+  /* Syne has no peso sign, so ₱ comes from Albert Sans. */
+  --font-sans: "Syne Variable", "Albert Sans Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --radius-md: 14px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 28px;
+
+  --color-white: #ffffff;
+  --color-sage: #a9b4aa;
+
+  --color-slate-50: #eef1ee;
+  --color-slate-100: #e3e7e3;
+  --color-slate-200: #d9deda;
+  --color-slate-300: #c2c9c3;
+  --color-slate-400: #8b948d;
+  --color-slate-500: #5f6760;
+  --color-slate-600: #4a514b;
+  --color-slate-700: #343a35;
+  --color-slate-800: #1d211e;
+  --color-slate-900: #000001;
+
+  --color-emerald-50: #e2e9e3;
+  --color-emerald-100: #d3dcd4;
+  --color-emerald-200: #becabf;
+  --color-emerald-300: #a9b4aa;
+  --color-emerald-600: #1d211e;
+  --color-emerald-700: #000001;
+  --color-emerald-800: #26352a;
+  --color-emerald-900: #000001;
+
+  --color-amber-50: #f8efd9;
+  --color-amber-100: #f3e2b9;
+  --color-amber-200: #e6cd94;
+  --color-amber-300: #d3b36c;
+  --color-amber-500: #ad8243;
+  --color-amber-700: #7c5823;
+  --color-amber-800: #64450f;
+  --color-amber-900: #4d350b;
+  --color-yellow-50: #f8efd9;
+
+  --color-red-50: #f9e4df;
+  --color-red-100: #f3d0c8;
+  --color-red-200: #e6b2a6;
+  --color-red-300: #d38d7d;
+  --color-red-500: #bb4a37;
+  --color-red-600: #a93a28;
+  --color-red-700: #912e1e;
+  --color-red-800: #752317;
+
+  --color-blue-50: #dfe7ee;
+  --color-blue-100: #cfdbe5;
+  --color-blue-300: #a3b6c6;
+  --color-blue-800: #24425a;
+  --color-sky-100: #cfdbe5;
+  --color-sky-600: #44667f;
+  --color-sky-800: #24425a;
+  --color-sky-900: #1c364b;
+
+  --color-violet-100: #e2dbe6;
+  --color-violet-800: #503f58;
+  --color-orange-100: #f3dcc8;
+  --color-orange-800: #743d19;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    font-variant-numeric: lining-nums;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-emerald-700);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  summary,
+  select {
+    cursor: pointer;
+  }
+  ::selection {
+    background: var(--color-emerald-200);
+  }
 }
 
 @layer components {
+  .display-title {
+    @apply text-[2rem] leading-[1.08] font-medium tracking-[-0.02em] sm:text-5xl;
+  }
+  .page-title {
+    @apply text-3xl leading-tight font-medium tracking-[-0.02em] sm:text-4xl;
+  }
+  .section-title {
+    @apply text-2xl leading-snug font-medium tracking-[-0.01em];
+  }
+  .subsection-title {
+    @apply text-xl leading-snug font-medium tracking-[-0.01em];
+  }
+  .card {
+    @apply rounded-2xl border border-transparent bg-white;
+  }
+  .pill {
+    @apply inline-flex items-center rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-900;
+  }
   .input {
-    @apply w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600;
+    @apply w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-slate-900 placeholder:text-slate-500 focus:border-emerald-700 focus:outline-none focus:ring-1 focus:ring-emerald-700;
   }
   .input[aria-invalid="true"] {
     @apply border-red-600 bg-red-50 ring-1 ring-red-600;
@@ -15,9 +128,13 @@ body {
     @apply mb-1 block text-sm font-medium text-slate-700;
   }
   .btn {
-    @apply inline-flex items-center justify-center rounded-md bg-emerald-700 px-4 py-2 font-medium text-white hover:bg-emerald-800 disabled:opacity-50;
+    @apply inline-flex items-center justify-center rounded-full border border-slate-900 bg-slate-900 px-5 py-2 text-center font-medium text-white transition-colors hover:border-slate-700 hover:bg-slate-700 disabled:opacity-50;
   }
   .btn-outline {
-    @apply inline-flex items-center justify-center rounded-md border border-slate-300 px-4 py-2 font-medium text-slate-700 hover:border-emerald-600 hover:text-emerald-700;
+    @apply inline-flex items-center justify-center rounded-full border border-slate-300 bg-white px-5 py-2 text-center font-medium text-slate-900 transition-colors hover:border-slate-900;
   }
+}
+
+@media print {
+  body { background: #fff !important; }
 }

@@ -123,7 +123,7 @@ export default function AuthForm({
         {mode === "signup" ? (
           <>Already have an account? <Link className="text-emerald-700 underline" href="/login">Log in</Link></>
         ) : (
-          <>New to Oopa? <Link className="text-emerald-700 underline" href="/signup">Create an account</Link></>
+          <>New to Athom? <Link className="text-emerald-700 underline" href="/signup">Create an account</Link></>
         )}
       </p>
     </form>

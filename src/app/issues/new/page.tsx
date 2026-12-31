@@ -3,7 +3,7 @@ import IssueForm from "@/components/IssueForm";
 import { rentedUnits } from "@/lib/issue-access";
 import { requireUser } from "@/lib/session";
 
-export const metadata = { title: "Report an issue · Oopa" };
+export const metadata = { title: "Report an issue · Athom" };
 
 export default async function NewIssue({ searchParams }: { searchParams: Promise<{ property?: string }> }) {
   const { property: wanted } = await searchParams;
@@ -12,7 +12,7 @@ export default async function NewIssue({ searchParams }: { searchParams: Promise
   return (
     <main className="mx-auto max-w-2xl px-4 py-10">
       <Link href="/issues" className="text-sm text-slate-500 hover:text-emerald-700">← My issues</Link>
-      <h1 className="mt-2 text-3xl font-bold">Report an issue or make a request</h1>
+      <h1 className="mt-2 page-title">Report an issue or make a request</h1>
       {units.length === 0 ? (
         <p className="mt-8 rounded-xl border border-dashed border-slate-300 p-8 text-slate-600">
           You can do this once an owner approves your lease application or confirms your booking. Until then, contact the owner from their listing.

@@ -1,3 +1,4 @@
+import SceneArt from "@/components/SceneArt";
 import Link from "next/link";
 import { asc, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -9,7 +10,7 @@ import { shortDate } from "@/lib/stay";
 import { APP_STATUS } from "@/lib/status";
 import WithdrawButton from "@/components/WithdrawButton";
 
-export const metadata = { title: "My applications · Oopa" };
+export const metadata = { title: "My applications · Athom" };
 
 const NEXT_STEP: Record<string, string> = {
   submitted: "The owner hasn't opened your application yet.",
@@ -31,7 +32,7 @@ export default async function MyApplications({ searchParams }: { searchParams: P
       inspections: { columns: { kind: true, sentAt: true, confirmedAt: true, renterNote: true } },
       moveOut: true,
       property: {
-        columns: { id: true, title: true, monthlyRentPhp: true, city: true, province: true },
+        columns: { id: true, title: true, type: true, monthlyRentPhp: true, city: true, province: true },
         with: { photos: { orderBy: asc(propertyPhoto.position), limit: 1 } },
       },
     },
@@ -39,7 +40,7 @@ export default async function MyApplications({ searchParams }: { searchParams: P
 
   return (
     <main className="mx-auto max-w-4xl px-4 py-10">
-      <h1 className="text-3xl font-bold">My applications</h1>
+      <h1 className="page-title">My applications</h1>
       {sent && <p className="mt-6 rounded-md bg-emerald-50 px-4 py-3 text-sm text-emerald-800">Lease application sent. We&apos;ll show the owner&apos;s decision here.</p>}
       {apps.length === 0 ? (
         <div className="mt-10 rounded-xl border border-dashed border-slate-300 p-12 text-center">
@@ -54,12 +55,12 @@ export default async function MyApplications({ searchParams }: { searchParams: P
             const moveIn = sent("move_in"), moveOut = sent("move_out");
             const leaving = a.moveOut && !a.moveOut.cancelledAt ? a.moveOut : null;
             return (
-            <li key={a.id} className="flex flex-col gap-4 rounded-xl border border-slate-200 p-4 sm:flex-row">
+            <li key={a.id} className="flex flex-col gap-4 card p-4 sm:flex-row">
               <Link href={`/listings/${a.property.id}`} className="aspect-[4/3] w-full shrink-0 overflow-hidden rounded-lg bg-slate-100 sm:w-36">
-                {a.property.photos[0] && (
+                {a.property.photos[0] ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={a.property.photos[0].url} alt="" className="h-full w-full object-cover" />
-                )}
+                ) : <SceneArt seed={a.property.id} type={a.property.type} />}
               </Link>
               <div className="flex-1">
                 <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${APP_STATUS[a.status].style}`}>{APP_STATUS[a.status].label}</span>
@@ -73,18 +74,18 @@ export default async function MyApplications({ searchParams }: { searchParams: P
                 <div className="mt-2 flex flex-wrap gap-2 empty:hidden">
                   {a.contract?.sentAt && (
                     <Link href={`/applications/${a.id}/contract`} className="btn px-3 py-1.5 text-sm">
-                      📝 {a.contract.reviewedAt ? "View contract of lease" : "Review your contract of lease"}
+                      {a.contract.reviewedAt ? "View contract of lease" : "Review your contract of lease"}
                     </Link>
                   )}
                   {([["move_in", "Move-in checklist", moveIn], ["move_out", "Move-out checklist", moveOut]] as const).map(([kind, label, i]) => i && (
-                    <Link key={kind} href={checklistPath(a.id, kind)} className={`${i.confirmedAt ? "btn-outline" : "btn"} px-3 py-1.5 text-sm`}>📋 {i.confirmedAt ? label : `Check the ${label.toLowerCase()}`}</Link>
+                    <Link key={kind} href={checklistPath(a.id, kind)} className={`${i.confirmedAt ? "btn-outline" : "btn"} px-3 py-1.5 text-sm`}>{i.confirmedAt ? label : `Check the ${label.toLowerCase()}`}</Link>
                   ))}
                   {a.status === "approved" && !moveOut && (
-                    <Link href={`/applications/${a.id}/move-out`} className={`${leaving && waitingFor(leaving) === "renter" ? "btn" : "btn-outline"} px-3 py-1.5 text-sm`}>📦 {leaving ? "View my move-out" : "Move out"}</Link>
+                    <Link href={`/applications/${a.id}/move-out`} className={`${leaving && waitingFor(leaving) === "renter" ? "btn" : "btn-outline"} px-3 py-1.5 text-sm`}>{leaving ? "View my move-out" : "Move out"}</Link>
                   )}
-                  {a.status === "approved" && <Link href="/bills" className="btn-outline px-3 py-1.5 text-sm">💡 Utility bills</Link>}
+                  {a.status === "approved" && <Link href="/bills" className="btn-outline px-3 py-1.5 text-sm">Utility bills</Link>}
                   {a.status === "approved" && (
-                    <Link href={`/issues/new?property=${a.property.id}`} className="btn-outline px-3 py-1.5 text-sm">🛠 Report an issue</Link>
+                    <Link href={`/issues/new?property=${a.property.id}`} className="btn-outline px-3 py-1.5 text-sm">Report an issue</Link>
                   )}
                 </div>
                 {a.lease && <Link href={`/applications/${a.id}/lease`} className="mt-1 block text-sm text-emerald-700 underline">View my lease application</Link>}

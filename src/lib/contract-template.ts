@@ -1,4 +1,4 @@
-// Oopa's default Contract of Lease. Each lessor can edit and save their own copy (user.contract_template).
+// Athom's default Contract of Lease. Each lessor can edit and save their own copy (user.contract_template).
 // Plain text: a blank line starts a new paragraph, "# " centers a line as a heading, **text** is bold,
 // and a line with only [PAGE BREAK] starts a new printed page. Blanks in [CAPS] are filled in per renter
 // (see fillContract in contract.ts).

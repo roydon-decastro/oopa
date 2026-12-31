@@ -13,6 +13,7 @@ import { formatPHP, priceLabel } from "@/lib/format";
 import { takenDates } from "@/lib/booking";
 import { cancellationSummary, clock, isBnb, nightsLabel, shortDate, stayTermsOf, todayPH } from "@/lib/stay";
 import BookingWidget from "@/components/BookingWidget";
+import SceneArt from "@/components/SceneArt";
 import { FURNISHING, PROPERTY_TYPES } from "@/lib/ph";
 import { isCommercial } from "@/lib/units";
 import { describeTerms, effectiveTerms } from "@/lib/utilities";
@@ -35,9 +36,9 @@ async function load(id: string) {
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const p = await load((await params).id);
-  if (!p || !isPublicListing(p)) return { title: "Listing not found · Oopa" };
+  if (!p || !isPublicListing(p)) return { title: "Listing not found · Athom" };
   return {
-    title: `${p.title} · ${priceLabel(p)} · Oopa`,
+    title: `${p.title} · ${priceLabel(p)} · Athom`,
     description: p.description.slice(0, 160),
     openGraph: { images: [...p.photos, ...(p.building?.photos ?? [])].slice(0, 1).map((x) => x.url) },
   };
@@ -97,11 +98,11 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
   ];
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8">
+    <main className="mx-auto max-w-7xl px-4 py-8">
       <Link href="/listings" className="text-sm text-slate-500 hover:text-emerald-700">← All rentals</Link>
       {p.removedAt ? (
         <p className="mt-4 rounded-md bg-red-50 px-4 py-2 text-sm text-red-800">
-          This listing was taken down by Oopa and is hidden from renters.{p.removedReason ? ` Reason: ${p.removedReason}` : ""}
+          This listing was taken down by Athom and is hidden from renters.{p.removedReason ? ` Reason: ${p.removedReason}` : ""}
         </p>
       ) : !isPublicListing(p) && (
         <p className="mt-4 rounded-md bg-amber-50 px-4 py-2 text-sm text-amber-800">
@@ -110,16 +111,19 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
       )}
 
       {photos.length <= 1 ? (
-        <div className="mt-4 aspect-[16/9] max-h-[480px] w-full overflow-hidden rounded-2xl bg-slate-100">
+        <div className="mt-4 aspect-[16/9] max-h-[480px] w-full overflow-hidden rounded-[2rem] bg-slate-100">
           {photos[0] ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={photos[0].url} alt="" className="h-full w-full object-cover" />
           ) : (
-            <div className="flex h-full items-center justify-center text-slate-400">No photos yet</div>
+            <div className="relative h-full">
+              <SceneArt seed={p.id} type={p.type} wide />
+              <span className="absolute right-4 bottom-4 rounded-full bg-white/90 px-2.5 py-1 text-sm text-slate-700">No photos yet</span>
+            </div>
           )}
         </div>
       ) : (
-        <div className="mt-4 grid max-h-[480px] grid-cols-4 grid-rows-2 gap-2 overflow-hidden rounded-2xl">
+        <div className="mt-4 grid max-h-[480px] grid-cols-4 grid-rows-2 gap-2 overflow-hidden rounded-[2rem]">
           {photos.slice(0, 5).map((ph, i) => (
             // eslint-disable-next-line @next/next/no-img-element
             <img key={ph.id} src={ph.url} alt=""
@@ -128,9 +132,9 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
         </div>
       )}
 
-      <div className="mt-8 grid gap-10 lg:grid-cols-3">
+      <div className="mt-10 grid gap-12 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          <h1 className="text-3xl font-bold">{p.title}</h1>
+          <h1 className="page-title">{p.title}</h1>
           <p className="mt-1 text-slate-600">{[p.street, p.barangay, p.city, p.province].filter(Boolean).join(", ")}</p>
           {p.building && (
             <Link href={`/buildings/${p.building.id}`} className="mt-2 inline-block text-sm text-emerald-700 underline">
@@ -138,59 +142,59 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
             </Link>
           )}
 
-          <dl className="mt-6 grid grid-cols-2 gap-4 rounded-xl border border-slate-200 p-5 sm:grid-cols-4">
+          <dl className="card mt-8 grid grid-cols-2 gap-x-6 gap-y-5 p-6 sm:grid-cols-4">
             {facts.map(([k, v]) => (
               <div key={k} className={k === "Electricity" || k === "Water" ? "col-span-2" : ""}>
-                <dt className="text-xs text-slate-500">{k}</dt>
+                <dt className="text-sm text-slate-500">{k}</dt>
                 <dd className="font-medium">{v}</dd>
               </div>
             ))}
           </dl>
 
           {p.description && (
-            <section className="mt-8">
-              <h2 className="text-xl font-semibold">{p.building ? `About this ${room ? "room" : "unit"}` : "About this place"}</h2>
-              <p className="mt-2 whitespace-pre-line text-slate-700">{p.description}</p>
+            <section className="mt-10">
+              <h2 className="section-title">{p.building ? `About this ${room ? "room" : "unit"}` : "About this place"}</h2>
+              <p className="mt-2 max-w-2xl whitespace-pre-line leading-relaxed text-slate-700">{p.description}</p>
             </section>
           )}
           {p.building?.description && (
-            <section className="mt-8">
-              <h2 className="text-xl font-semibold">About {p.building.name}</h2>
-              <p className="mt-2 whitespace-pre-line text-slate-700">{p.building.description}</p>
+            <section className="mt-10">
+              <h2 className="section-title">About {p.building.name}</h2>
+              <p className="mt-2 max-w-2xl whitespace-pre-line leading-relaxed text-slate-700">{p.building.description}</p>
             </section>
           )}
 
           {rules.houseRules && (
-            <section className="mt-8">
-              <h2 className="text-xl font-semibold">House rules</h2>
-              <p className="mt-2 whitespace-pre-line text-slate-700">{rules.houseRules}</p>
+            <section className="mt-10">
+              <h2 className="section-title">House rules</h2>
+              <p className="mt-2 max-w-2xl whitespace-pre-line leading-relaxed text-slate-700">{rules.houseRules}</p>
             </section>
           )}
 
           {amenities.length > 0 && (
-            <section className="mt-8">
-              <h2 className="text-xl font-semibold">Amenities</h2>
-              <ul className="mt-3 grid grid-cols-2 gap-2 text-slate-700 sm:grid-cols-3">
-                {amenities.map((a) => <li key={a}>✓ {a}</li>)}
+            <section className="mt-10">
+              <h2 className="section-title">Amenities</h2>
+              <ul className="mt-4 flex flex-wrap gap-2">
+                {amenities.map((a) => <li key={a} className="pill px-4 py-1.5 text-sm">{a}</li>)}
               </ul>
             </section>
           )}
 
           {bnb && (
-            <section className="mt-8">
-              <h2 className="text-xl font-semibold">Cancellation</h2>
+            <section className="mt-10">
+              <h2 className="section-title">Cancellation</h2>
               <p className="mt-2 text-slate-700">{cancellationSummary(stay)}</p>
             </section>
           )}
           <p className="mt-8 text-sm text-slate-500">
-            Listed by {p.owner.name} · on Oopa since {p.owner.createdAt.getFullYear()}
+            Listed by {p.owner.name} · on Athom since {p.owner.createdAt.getFullYear()}
           </p>
         </div>
 
-        <aside className="h-fit rounded-2xl border border-slate-200 p-6 shadow-sm lg:sticky lg:top-6">
+        <aside className="h-fit card p-6 lg:sticky lg:top-6">
           {bnb ? (
             <>
-              <p className="mb-4 text-3xl font-bold text-emerald-800">
+              <p className="mb-4 text-4xl font-semibold">
                 {formatPHP(p.nightlyRatePhp ?? 0)}<span className="text-base font-normal text-slate-500">/night</span>
               </p>
               <BookingWidget propertyId={p.id} nightlyRatePhp={p.nightlyRatePhp ?? 0} terms={stay} taken={taken} today={todayPH()} availableFrom={p.availableFrom}
@@ -212,7 +216,7 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
             </>
           ) : (
           <>
-          <p className="text-3xl font-bold text-emerald-800">
+          <p className="text-4xl font-semibold">
             {formatPHP(p.monthlyRentPhp)}<span className="text-base font-normal text-slate-500">{perBed ? " per bed" : ""}/month</span>
           </p>
           {perBed && (
@@ -242,12 +246,12 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
               </div>
             ) : !isPublicListing(p) ? null : (
               <>
-                <h2 className="font-semibold">Contact the owner</h2>
+                <h2 className="subsection-title">Contact the owner</h2>
                 <p className="mt-1 text-sm text-slate-600">{p.owner.name}</p>
                 {p.owner.phone ? (
-                  <a href={`tel:${p.owner.phone.replace(/[^\d+]/g, "")}`} className="btn mt-3 w-full">📞 Call {p.owner.phone}</a>
+                  <a href={`tel:${p.owner.phone.replace(/[^\d+]/g, "")}`} className="btn mt-3 w-full">Call {p.owner.phone}</a>
                 ) : (
-                  <a href={`mailto:${p.owner.email}`} className="btn mt-3 w-full break-all">✉️ Email {p.owner.email}</a>
+                  <a href={`mailto:${p.owner.email}`} className="btn mt-3 w-full break-all">Email {p.owner.email}</a>
                 )}
                 <ol className="mt-4 list-decimal space-y-1 pl-5 text-sm text-slate-600">
                   <li>Call the owner to ask questions and set a viewing.</li>

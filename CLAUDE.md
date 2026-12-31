@@ -1,8 +1,8 @@
-# Oopa: notes for Claude
+# Athom: notes for Claude
 
 ## Hosting: Vercel now, a VPS later
 
-The owner uses Vercel for development and prototyping and plans to move Oopa to their own VPS.
+The owner uses Vercel for development and prototyping and plans to move Athom to their own VPS.
 Keep the app portable, and tell the owner about anything that would make that move harder.
 
 - Don't add Vercel-only features without flagging them: Edge Config, Vercel KV, Vercel Cron, Edge runtime-only

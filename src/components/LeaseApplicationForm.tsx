@@ -155,7 +155,7 @@ function Band({ title, children }: { title: string; children: React.ReactNode })
   return (
     <fieldset className="overflow-hidden rounded-lg border border-slate-300">
       <legend className="sr-only">{title}</legend>
-      <p aria-hidden className="bg-slate-100 px-4 py-1.5 text-center text-sm font-semibold uppercase tracking-wide">{title}</p>
+      <p aria-hidden className="bg-slate-100 px-4 py-1.5 text-center text-sm font-medium">{title}</p>
       <div className="grid gap-4 p-4 sm:grid-cols-2">{children}</div>
     </fieldset>
   );

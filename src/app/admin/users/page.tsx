@@ -7,7 +7,7 @@ import { isAdmin } from "@/lib/admin";
 import { PAGE_SIZE, Pager, dateFmt, pageNum, qs } from "../ui";
 import SuspendButton from "./SuspendButton";
 
-export const metadata = { title: "Users · Admin · Oopa" };
+export const metadata = { title: "Users · Admin · Athom" };
 
 const FILTERS = [["", "Everyone"], ["owner", "Owners"], ["renter", "Renters"], ["suspended", "Suspended"]] as const;
 
@@ -37,7 +37,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
 
   return (
     <div>
-      <h1 className="text-3xl font-bold">Users</h1>
+      <h1 className="page-title">Users</h1>
       <form className="mt-6 flex flex-wrap gap-2">
         <input name="q" defaultValue={q} placeholder="Search name, email or phone" className="input max-w-sm min-w-0 flex-1" />
         {show && <input type="hidden" name="show" value={show} />}
@@ -53,7 +53,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
       </div>
       <p className="mt-4 text-sm text-slate-500">{total.toLocaleString("en-PH")} {total === 1 ? "person" : "people"}</p>
 
-      <ul className="mt-2 divide-y divide-slate-200 rounded-xl border border-slate-200 text-sm">
+      <ul className="mt-2 divide-y divide-slate-200 card text-sm">
         {rows.length === 0 && <li className="p-6 text-center text-slate-500">No one matches.</li>}
         {rows.map((r) => (
           <li key={r.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">

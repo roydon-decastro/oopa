@@ -38,7 +38,7 @@ export default function ContractBodyForm({ applicationId, initialBody, template,
     </label>
   );
   const group = (title: string, children: React.ReactNode, note?: string) => (
-    <fieldset className="rounded-xl border border-slate-200 p-5">
+    <fieldset className="card p-5">
       <legend className="px-1 font-semibold">{title}</legend>
       {note && <p className="mb-3 text-sm text-slate-600">{note}</p>}
       <div className="grid gap-4 sm:grid-cols-2">{children}</div>
@@ -51,13 +51,13 @@ export default function ContractBodyForm({ applicationId, initialBody, template,
       <input type="hidden" name="body" value={body} />
       <input type="hidden" name="fields" value={JSON.stringify(fields)} />
 
-      <h2 className="text-xl font-semibold">Contract details</h2>
+      <h2 className="section-title">Contract details</h2>
       {group("You, the lessor", <>
         {input("lessorName", "Your full name", { wide: true })}
         {input("lessorCivilStatus", "Your civil status", { list: "civil-status", hint: "e.g. single, married" })}
         {input("lessorCitizenship", "Your citizenship")}
         {input("lessorAddress", "Your residence address", { wide: true })}
-      </>, "Oopa remembers your civil status, citizenship and address for your next contract.")}
+      </>, "Athom remembers your civil status, citizenship and address for your next contract.")}
       {group("The renter", <>
         {input("renterName", "Renter's full name", { wide: true })}
         {input("renterCivilStatus", "Renter's civil status", { list: "civil-status", hint: "e.g. single, married" })}
@@ -86,14 +86,14 @@ export default function ContractBodyForm({ applicationId, initialBody, template,
       ), "From your listing's lease terms. Added to the contract as its own clause.")}
 
       <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-        <h2 className="text-xl font-semibold">Contract</h2>
+        <h2 className="section-title">Contract</h2>
         <div className="flex gap-1 rounded-lg bg-slate-100 p-1 text-sm">
           <button type="button" onClick={() => setTab("preview")} className={`rounded-md px-3 py-1 ${tab === "preview" ? "bg-white shadow-sm" : ""}`}>Preview</button>
           <button type="button" onClick={() => setTab("wording")} className={`rounded-md px-3 py-1 ${tab === "wording" ? "bg-white shadow-sm" : ""}`}>Edit wording</button>
         </div>
       </div>
       {tab === "preview" ? (
-        <div className="rounded-xl border border-slate-200 p-6"><ContractText body={fillContract(body, fields)} /></div>
+        <div className="card p-6"><ContractText body={fillContract(body, fields)} /></div>
       ) : (
         <div className="space-y-2">
           <p className="text-sm text-slate-600">
@@ -129,7 +129,7 @@ export default function ContractBodyForm({ applicationId, initialBody, template,
         )}
       </div>
       <p className="text-xs text-slate-500">
-        The renter gets an email and can read the contract on Oopa. Either of you can print it for signing.
+        The renter gets an email and can read the contract on Athom. Either of you can print it for signing.
         {!sent && " Sending it also unpublishes your listing, so no one else applies."}
       </p>
     </form>

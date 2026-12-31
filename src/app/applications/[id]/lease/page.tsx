@@ -47,15 +47,15 @@ export default async function LeaseView({ params, searchParams }: {
 
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold uppercase tracking-wide">Lease application form</h1>
+          <h1 className="page-title">Lease application form</h1>
           <p className="text-sm text-slate-600">{t.propertyTitle}</p>
         </div>
         <div className="text-right print:hidden">
-          <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${APP_STATUS[row.status].style}`}>{APP_STATUS[row.status].label}</span>
+          <span className={`rounded px-2 py-0.5 text-xs font-medium ${APP_STATUS[row.status].style}`}>{APP_STATUS[row.status].label}</span>
           {isOwner && <div className="mt-2"><DecisionButtons id={row.id} status={row.status} /></div>}
           {isOwner && row.status === "approved" && (
             <Link href={`/applications/${row.id}/contract${row.contract ? "" : "/edit"}`} className="btn mt-2 px-3 py-1.5 text-sm">
-              📝 {row.contract ? "Open contract" : "Prepare contract"}
+              {row.contract ? "Open contract" : "Prepare contract"}
             </Link>
           )}
         </div>
@@ -116,7 +116,7 @@ export default async function LeaseView({ params, searchParams }: {
 function Band({ title, children, cols = 2 }: { title: string; children: React.ReactNode; cols?: 2 | 3 }) {
   return (
     <section className="overflow-hidden rounded-lg border border-slate-300 break-inside-avoid">
-      <h2 className="bg-slate-100 px-4 py-1.5 text-center text-xs font-semibold uppercase tracking-wide">{title}</h2>
+      <h2 className="bg-slate-100 px-4 py-1.5 text-center text-sm font-medium">{title}</h2>
       <div className={`grid gap-3 p-4 ${cols === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>{children}</div>
     </section>
   );

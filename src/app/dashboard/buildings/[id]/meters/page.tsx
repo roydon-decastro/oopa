@@ -9,6 +9,7 @@ import MeterEntry from "@/components/MeterEntry";
 import { saveReadings } from "@/app/dashboard/utilities/actions";
 import { meterRows, validDate } from "@/lib/meter-rows";
 import { describeTerms, effectiveTerms, UTILITY_LABEL, type Utility } from "@/lib/utilities";
+import UtilityIcon from "@/components/UtilityIcon";
 
 export const metadata = { title: "Meter readings · Oopa" };
 
@@ -33,13 +34,13 @@ export default async function BuildingMeters({ params, searchParams }: {
   return (
     <main className="mx-auto max-w-5xl px-4 py-10">
       <Link href={`/dashboard/buildings/${b.id}`} className="text-sm text-slate-500 hover:text-emerald-700">← {b.name}</Link>
-      <h1 className="mt-2 text-3xl font-bold">Meter readings</h1>
+      <h1 className="mt-2 page-title">Meter readings</h1>
       <p className="mt-1 text-slate-600">Enter this month&apos;s sub-meter readings. Usage and charges are worked out for you.</p>
 
       <nav className="mt-6 flex gap-2">
         {(["electricity", "water"] as const).map((u) => (
           <Link key={u} href={`?utility=${u}&date=${date}`}
-            className={u === utility ? "btn" : "btn-outline"}>{u === "electricity" ? "⚡" : "💧"} {UTILITY_LABEL[u]}</Link>
+            className={u === utility ? "btn" : "btn-outline"}><UtilityIcon utility={u} /> {UTILITY_LABEL[u]}</Link>
         ))}
       </nav>
       <p className="mt-3 text-sm text-slate-600">

@@ -55,10 +55,10 @@ export default async function Statement({ params, searchParams }: {
         <Link href={`/dashboard/properties/${p.id}/utilities`} className="text-sm text-slate-500 hover:text-emerald-700">← Utility bills</Link>
         <PrintButton />
       </div>
-      <article className="rounded-xl border border-slate-200 p-8 print:border-0 print:p-0">
+      <article className="card p-8 print:border-0 print:p-0">
         <header className="flex justify-between gap-6 border-b border-slate-200 pb-6">
           <div>
-            <h1 className="text-2xl font-bold">Utility statement</h1>
+            <h1 className="page-title">Utility statement</h1>
             <p className="text-slate-600">{monthName}</p>
           </div>
           <div className="text-right text-sm text-slate-600">

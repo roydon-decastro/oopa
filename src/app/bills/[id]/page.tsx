@@ -34,7 +34,7 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
             <PrintButton label="Print" />
           </div>
         </div>
-        <section aria-label="Payment" className="mt-6 rounded-xl border border-slate-200 p-5">
+        <section aria-label="Payment" className="mt-6 card p-5">
           <div className="flex flex-wrap items-center gap-3">
             <p className="text-xl font-bold">{formatPHP2(b.totalPhp)}</p>
             <BillStatusBadge status={b.status} isOwner={isOwner} />
@@ -52,7 +52,7 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
         </section>
       </div>
       <PrintSheet>
-        <div className="rounded-xl border border-slate-200 p-5 sm:p-8 print:border-0 print:p-0"><BillSheet sheet={billSheet(b, unit, accountName)} /></div>
+        <div className="card p-5 sm:p-8 print:border-0 print:p-0"><BillSheet sheet={billSheet(b, unit, accountName)} /></div>
       </PrintSheet>
     </main>
   );

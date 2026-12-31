@@ -1,12 +1,120 @@
 @import "tailwindcss";
 
-body {
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+/*
+  Oopa's look: Japandi. Plaster walls, pale oak, moss, sumi ink; thin lines, small corners, no shadows.
+
+  Tailwind's colour names are kept but re-tuned here, so every page follows this palette:
+    slate   = plaster and ink (text, lines, surfaces)     emerald = moss (actions, links, "good")
+    amber   = oak (needs attention)                       red     = red ochre (errors, danger)
+    blue/sky = indigo dye (occupied, dates)               violet/orange = plum and clay (unit tags)
+  Change a colour here, not on a page.
+*/
+@theme {
+  --font-sans: "Albert Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Zen Kaku Gothic New", "Albert Sans Variable", ui-sans-serif, sans-serif;
+
+  --font-weight-semibold: 580;
+  --font-weight-bold: 620;
+
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-xl: 5px;
+  --radius-2xl: 6px;
+
+  --color-white: #fdfdfb;
+
+  --color-slate-50: #f5f5f0;
+  --color-slate-100: #e6e6de;
+  --color-slate-200: #d8d8ce;
+  --color-slate-300: #bfbfb3;
+  --color-slate-400: #8b8b80;
+  --color-slate-500: #65665c;
+  --color-slate-600: #525349;
+  --color-slate-700: #41423a;
+  --color-slate-800: #33342e;
+  --color-slate-900: #292a25;
+
+  --color-emerald-50: #e8ede2;
+  --color-emerald-100: #dae3d1;
+  --color-emerald-200: #c1ceb6;
+  --color-emerald-300: #a1b294;
+  --color-emerald-600: #5c7250;
+  --color-emerald-700: #465b3d;
+  --color-emerald-800: #37492f;
+  --color-emerald-900: #2b3a25;
+
+  --color-amber-50: #f3ead7;
+  --color-amber-100: #ecdcbc;
+  --color-amber-200: #dcc498;
+  --color-amber-300: #cbab74;
+  --color-amber-500: #ad8243;
+  --color-amber-700: #7c5823;
+  --color-amber-800: #6b4a1b;
+  --color-amber-900: #563b15;
+  --color-yellow-50: #f3ead7;
+
+  --color-red-50: #f5e5df;
+  --color-red-100: #eed4cb;
+  --color-red-200: #dfb5a8;
+  --color-red-300: #cc9180;
+  --color-red-500: #b3553f;
+  --color-red-600: #a2412c;
+  --color-red-700: #8c3422;
+  --color-red-800: #74291a;
+
+  --color-blue-50: #e3e9ed;
+  --color-blue-100: #d3dde4;
+  --color-blue-300: #9db0bf;
+  --color-blue-800: #2d485e;
+  --color-sky-100: #d3dde4;
+  --color-sky-600: #4b6b84;
+  --color-sky-800: #2d485e;
+  --color-sky-900: #263e52;
+
+  --color-violet-100: #e2dce3;
+  --color-violet-800: #57475b;
+  --color-orange-100: #eed9c7;
+  --color-orange-800: #77421f;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-emerald-700);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  summary,
+  select {
+    cursor: pointer;
+  }
+  ::selection {
+    background: var(--color-emerald-200);
+  }
 }
 
 @layer components {
+  .page-title {
+    @apply font-display text-[2rem] leading-tight font-normal tracking-[-0.01em] sm:text-4xl;
+  }
+  .section-title {
+    @apply font-display text-2xl leading-snug font-normal;
+  }
+  .subsection-title {
+    @apply font-display text-xl leading-snug font-normal;
+  }
+  .card {
+    @apply rounded-lg border border-slate-200 bg-white;
+  }
   .input {
-    @apply w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600;
+    @apply w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-slate-900 placeholder:text-slate-500 focus:border-emerald-700 focus:outline-none focus:ring-1 focus:ring-emerald-700;
   }
   .input[aria-invalid="true"] {
     @apply border-red-600 bg-red-50 ring-1 ring-red-600;
@@ -15,9 +123,31 @@ body {
     @apply mb-1 block text-sm font-medium text-slate-700;
   }
   .btn {
-    @apply inline-flex items-center justify-center rounded-md bg-emerald-700 px-4 py-2 font-medium text-white hover:bg-emerald-800 disabled:opacity-50;
+    @apply inline-flex items-center justify-center rounded-md border border-emerald-700 bg-emerald-700 px-4 py-2 text-center font-medium text-white transition-colors hover:border-emerald-900 hover:bg-emerald-900 disabled:opacity-50;
   }
   .btn-outline {
-    @apply inline-flex items-center justify-center rounded-md border border-slate-300 px-4 py-2 font-medium text-slate-700 hover:border-emerald-600 hover:text-emerald-700;
+    @apply inline-flex items-center justify-center rounded-md border border-slate-300 px-4 py-2 text-center font-medium text-slate-800 transition-colors hover:border-slate-800;
   }
+}
+
+/* The capiz window on the home page: its two middle panels slide open once. */
+.capiz-left {
+  animation: capiz-open-left 1.8s cubic-bezier(0.65, 0, 0.2, 1) 0.35s backwards;
+}
+.capiz-right {
+  animation: capiz-open-right 1.8s cubic-bezier(0.65, 0, 0.2, 1) 0.35s backwards;
+}
+@keyframes capiz-open-left {
+  from { transform: translateX(180px); }
+}
+@keyframes capiz-open-right {
+  from { transform: translateX(-180px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .capiz-left,
+  .capiz-right { animation: none; }
+}
+
+@media print {
+  body { background: #fff !important; }
 }

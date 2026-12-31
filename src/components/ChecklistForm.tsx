@@ -9,6 +9,7 @@ import {
 import { billCharges, extraCharges, type ExtraRates } from "@/lib/bill";
 import { shrinkPhoto } from "@/lib/shrink-photo";
 import { UNIT, UTILITY_LABEL, charge, formatPHP2, type Utility } from "@/lib/utilities";
+import UtilityIcon from "@/components/UtilityIcon";
 
 type Photo = { id: string; itemKey: string; url: string };
 export type MeterInfo = { meterNo: string | null; metered: boolean; hint: string | null; reading: number | null;
@@ -158,14 +159,14 @@ export default function ChecklistForm(p: Props) {
 
   return (
     <div className="mt-8 space-y-8">
-      <section className="rounded-xl border border-slate-200 p-5">
-        <h2 className="text-xl font-semibold">Date and meter readings</h2>
+      <section className="card p-5">
+        <h2 className="section-title">Date and meter readings</h2>
         <label className="mt-4 block max-w-56"><span className="label">Date of the check</span>
           <input className="input" type="date" max={p.today} required value={date} onChange={(e) => { touched(); setDate(e.target.value); }} /></label>
         <div className="mt-4 grid gap-5 sm:grid-cols-2">
           {(["electricity", "water"] as const).map((u) => (
             <div key={u}>
-              <label className="block"><span className="label">{u === "electricity" ? "⚡" : "💧"} {UTILITY_LABEL[u]} reading ({UNIT[u]}){p.meters[u].metered ? "" : ", if there's a meter"}</span>
+              <label className="block"><span className="label"><UtilityIcon utility={u} /> {UTILITY_LABEL[u]} reading ({UNIT[u]}){p.meters[u].metered ? "" : ", if there's a meter"}</span>
                 <input className="input" type="number" min={0} step="0.01" inputMode="decimal" value={readings[u]}
                   onChange={(e) => { touched(); setReadings((r) => ({ ...r, [u]: e.target.value })); }} /></label>
               <p className="mb-2 mt-1 text-xs text-slate-500">{[p.meters[u].meterNo && `Meter ${p.meters[u].meterNo}`, p.meters[u].hint].filter(Boolean).join(" · ")}</p>
@@ -181,9 +182,9 @@ export default function ChecklistForm(p: Props) {
       </div>
 
       {byRoom(items).map(([room, list]) => (
-        <section key={room} aria-label={room} className="rounded-xl border border-slate-200">
+        <section key={room} aria-label={room} className="card">
           <div className="flex items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3">
-            <h2 className="font-semibold">{room}</h2>
+            <h2 className="subsection-title">{room}</h2>
             {list.some((i) => !i.condition) && <button type="button" className="text-sm text-emerald-700 underline" onClick={() => markGood(room)}>All good here</button>}
           </div>
           <ul className="divide-y divide-slate-200">
@@ -237,8 +238,8 @@ export default function ChecklistForm(p: Props) {
       </div>
 
       {p.settlement && (
-        <section className="rounded-xl border border-slate-200 p-5">
-          <h2 className="text-xl font-semibold">Deposit</h2>
+        <section className="card p-5">
+          <h2 className="section-title">Deposit</h2>
           <p className="mt-1 text-sm text-slate-600">Enter repair costs on the items above that got worse. Leave normal wear without a cost. Add anything else that&apos;s unpaid here.</p>
           <label className="mt-4 block max-w-56"><span className="label">Deposit you&apos;re holding (₱)</span>
             <input className="input" type="number" min={0} step="0.01" inputMode="decimal" value={deposit} onChange={(e) => { touched(); setDeposit(e.target.value); }} /></label>

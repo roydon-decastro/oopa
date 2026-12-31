@@ -19,7 +19,7 @@ export default function ContractTemplateForm({ initial, isDefault, kind = "lease
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="template" value={text} />
       {preview ? (
-        <div className="rounded-xl border border-slate-200 p-6"><ContractText body={text} /></div>
+        <div className="card p-6"><ContractText body={text} /></div>
       ) : (
         <textarea aria-label="Contract template" className="input min-h-[70vh] font-mono text-sm leading-relaxed" value={text}
           onChange={(e) => { setText(e.target.value); setDirty(true); }} spellCheck />

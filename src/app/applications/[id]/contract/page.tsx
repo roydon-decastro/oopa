@@ -57,7 +57,7 @@ export default async function ContractView({ params, searchParams }: {
       </div>
       {saved && SAVED[saved] && <p className="mb-6 rounded-md bg-emerald-50 px-4 py-3 text-sm text-emerald-800 print:hidden">{SAVED[saved]}</p>}
 
-      <div className="mb-8 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm print:hidden">
+      <div className="mb-8 card bg-slate-50 p-4 text-sm print:hidden">
         <p className="font-semibold">{row.property.title}</p>
         {isOwner ? (
           !c.sentAt ? <p className="mt-1 text-amber-800">Draft. Not sent to {row.renter.name} yet. Click <strong>Edit contract</strong> to finish and send it.</p>

@@ -50,7 +50,7 @@ export default function MeterEntry({ utility, rows, action, date }: {
         <p className="pb-2 text-sm text-slate-500">Changing the date reloads the page with that date&apos;s saved readings.</p>
       </div>
 
-      <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200">
+      <div className="mt-4 overflow-x-auto card">
         <table className="w-full min-w-[640px] text-left text-sm">
           <thead className="bg-slate-50 text-slate-600">
             <tr>

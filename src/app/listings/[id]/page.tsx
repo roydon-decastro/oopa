@@ -13,6 +13,7 @@ import { formatPHP, priceLabel } from "@/lib/format";
 import { takenDates } from "@/lib/booking";
 import { cancellationSummary, clock, isBnb, nightsLabel, shortDate, stayTermsOf, todayPH } from "@/lib/stay";
 import BookingWidget from "@/components/BookingWidget";
+import SceneArt from "@/components/SceneArt";
 import { FURNISHING, PROPERTY_TYPES } from "@/lib/ph";
 import { isCommercial } from "@/lib/units";
 import { describeTerms, effectiveTerms } from "@/lib/utilities";
@@ -115,7 +116,10 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
             // eslint-disable-next-line @next/next/no-img-element
             <img src={photos[0].url} alt="" className="h-full w-full object-cover" />
           ) : (
-            <div className="flex h-full items-center justify-center text-slate-400">No photos yet</div>
+            <div className="relative h-full">
+              <SceneArt seed={p.id} type={p.type} wide />
+              <span className="absolute right-4 bottom-4 rounded bg-white/90 px-2.5 py-1 text-sm text-slate-700">No photos yet</span>
+            </div>
           )}
         </div>
       ) : (
@@ -128,9 +132,9 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
         </div>
       )}
 
-      <div className="mt-8 grid gap-10 lg:grid-cols-3">
+      <div className="mt-10 grid gap-12 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          <h1 className="text-3xl font-bold">{p.title}</h1>
+          <h1 className="page-title">{p.title}</h1>
           <p className="mt-1 text-slate-600">{[p.street, p.barangay, p.city, p.province].filter(Boolean).join(", ")}</p>
           {p.building && (
             <Link href={`/buildings/${p.building.id}`} className="mt-2 inline-block text-sm text-emerald-700 underline">
@@ -138,47 +142,47 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
             </Link>
           )}
 
-          <dl className="mt-6 grid grid-cols-2 gap-4 rounded-xl border border-slate-200 p-5 sm:grid-cols-4">
+          <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-5 border-y border-slate-300 py-6 sm:grid-cols-4">
             {facts.map(([k, v]) => (
               <div key={k} className={k === "Electricity" || k === "Water" ? "col-span-2" : ""}>
-                <dt className="text-xs text-slate-500">{k}</dt>
+                <dt className="text-sm text-slate-500">{k}</dt>
                 <dd className="font-medium">{v}</dd>
               </div>
             ))}
           </dl>
 
           {p.description && (
-            <section className="mt-8">
-              <h2 className="text-xl font-semibold">{p.building ? `About this ${room ? "room" : "unit"}` : "About this place"}</h2>
-              <p className="mt-2 whitespace-pre-line text-slate-700">{p.description}</p>
+            <section className="mt-10">
+              <h2 className="section-title">{p.building ? `About this ${room ? "room" : "unit"}` : "About this place"}</h2>
+              <p className="mt-2 max-w-2xl whitespace-pre-line leading-relaxed text-slate-700">{p.description}</p>
             </section>
           )}
           {p.building?.description && (
-            <section className="mt-8">
-              <h2 className="text-xl font-semibold">About {p.building.name}</h2>
-              <p className="mt-2 whitespace-pre-line text-slate-700">{p.building.description}</p>
+            <section className="mt-10">
+              <h2 className="section-title">About {p.building.name}</h2>
+              <p className="mt-2 max-w-2xl whitespace-pre-line leading-relaxed text-slate-700">{p.building.description}</p>
             </section>
           )}
 
           {rules.houseRules && (
-            <section className="mt-8">
-              <h2 className="text-xl font-semibold">House rules</h2>
-              <p className="mt-2 whitespace-pre-line text-slate-700">{rules.houseRules}</p>
+            <section className="mt-10">
+              <h2 className="section-title">House rules</h2>
+              <p className="mt-2 max-w-2xl whitespace-pre-line leading-relaxed text-slate-700">{rules.houseRules}</p>
             </section>
           )}
 
           {amenities.length > 0 && (
-            <section className="mt-8">
-              <h2 className="text-xl font-semibold">Amenities</h2>
-              <ul className="mt-3 grid grid-cols-2 gap-2 text-slate-700 sm:grid-cols-3">
-                {amenities.map((a) => <li key={a}>✓ {a}</li>)}
+            <section className="mt-10">
+              <h2 className="section-title">Amenities</h2>
+              <ul className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-slate-700 sm:grid-cols-3">
+                {amenities.map((a) => <li key={a} className="border-t border-slate-200 pt-2">{a}</li>)}
               </ul>
             </section>
           )}
 
           {bnb && (
-            <section className="mt-8">
-              <h2 className="text-xl font-semibold">Cancellation</h2>
+            <section className="mt-10">
+              <h2 className="section-title">Cancellation</h2>
               <p className="mt-2 text-slate-700">{cancellationSummary(stay)}</p>
             </section>
           )}
@@ -187,11 +191,11 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
           </p>
         </div>
 
-        <aside className="h-fit rounded-2xl border border-slate-200 p-6 shadow-sm lg:sticky lg:top-6">
+        <aside className="h-fit card p-6 lg:sticky lg:top-6">
           {bnb ? (
             <>
-              <p className="mb-4 text-3xl font-bold text-emerald-800">
-                {formatPHP(p.nightlyRatePhp ?? 0)}<span className="text-base font-normal text-slate-500">/night</span>
+              <p className="mb-4 text-4xl font-medium">
+                {formatPHP(p.nightlyRatePhp ?? 0)}<span className="font-sans text-base font-normal text-slate-500">/night</span>
               </p>
               <BookingWidget propertyId={p.id} nightlyRatePhp={p.nightlyRatePhp ?? 0} terms={stay} taken={taken} today={todayPH()} availableFrom={p.availableFrom}
                 canBook={!isOwner && isPublicListing(p)} signedIn={!!session} />
@@ -212,15 +216,15 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
             </>
           ) : (
           <>
-          <p className="text-3xl font-bold text-emerald-800">
-            {formatPHP(p.monthlyRentPhp)}<span className="text-base font-normal text-slate-500">{perBed ? " per bed" : ""}/month</span>
+          <p className="text-4xl font-medium">
+            {formatPHP(p.monthlyRentPhp)}<span className="font-sans text-base font-normal text-slate-500">{perBed ? " per bed" : ""}/month</span>
           </p>
           {perBed && (
             <p className={`mt-1 text-sm font-medium ${free ? "text-emerald-700" : "text-slate-500"}`}>
               {free ? `${free} bed${free === 1 ? "" : "s"} available` : opening ? "1 bed opening up" : "All beds taken"}
             </p>
           )}
-          {opens && <p className="mt-2 w-fit rounded-full bg-sky-100 px-3 py-1 text-sm font-medium text-sky-900">Available from {shortDate(opens)}</p>}
+          {opens && <p className="mt-2 w-fit rounded bg-sky-100 px-3 py-1 text-sm font-medium text-sky-900">Available from {shortDate(opens)}</p>}
           <p className="mt-2 text-sm text-slate-600">
             {p.advanceMonths} month{p.advanceMonths === 1 ? "" : "s"} advance + {p.depositMonths} month{p.depositMonths === 1 ? "" : "s"} deposit
           </p>
@@ -242,12 +246,12 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
               </div>
             ) : !isPublicListing(p) ? null : (
               <>
-                <h2 className="font-semibold">Contact the owner</h2>
+                <h2 className="subsection-title">Contact the owner</h2>
                 <p className="mt-1 text-sm text-slate-600">{p.owner.name}</p>
                 {p.owner.phone ? (
-                  <a href={`tel:${p.owner.phone.replace(/[^\d+]/g, "")}`} className="btn mt-3 w-full">📞 Call {p.owner.phone}</a>
+                  <a href={`tel:${p.owner.phone.replace(/[^\d+]/g, "")}`} className="btn mt-3 w-full">Call {p.owner.phone}</a>
                 ) : (
-                  <a href={`mailto:${p.owner.email}`} className="btn mt-3 w-full break-all">✉️ Email {p.owner.email}</a>
+                  <a href={`mailto:${p.owner.email}`} className="btn mt-3 w-full break-all">Email {p.owner.email}</a>
                 )}
                 <ol className="mt-4 list-decimal space-y-1 pl-5 text-sm text-slate-600">
                   <li>Call the owner to ask questions and set a viewing.</li>

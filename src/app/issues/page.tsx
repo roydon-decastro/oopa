@@ -22,7 +22,7 @@ export default async function MyIssues() {
   return (
     <main className="mx-auto max-w-4xl px-4 py-10">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold">My issues</h1>
+        <h1 className="page-title">My issues</h1>
         {units.length > 0 && <Link href="/issues/new" className="btn">+ Report an issue</Link>}
       </div>
       <p className="mt-2 text-sm text-slate-600">Repairs, complaints and requests you sent to the owner of the place you rent.</p>

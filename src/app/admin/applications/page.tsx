@@ -38,12 +38,12 @@ export default async function AdminApplications({ searchParams }: { searchParams
 
   return (
     <div>
-      <h1 className="text-3xl font-bold">Applications</h1>
+      <h1 className="page-title">Applications</h1>
       <p className="mt-2 text-sm text-slate-600">Read-only. Owners accept or decline applications from their own dashboard.</p>
       <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
         {STATUSES.map((s) => (
           <Link key={s} href={`/admin/applications${qs({ status: s, renter })}`}
-            className={`rounded-full border px-3 py-1 ${status === s ? "border-emerald-700 bg-emerald-700 text-white" : "border-slate-300 hover:border-emerald-600"}`}>
+            className={`rounded border px-3 py-1 ${status === s ? "border-emerald-700 bg-emerald-700 text-white" : "border-slate-300 hover:border-emerald-600"}`}>
             {s ? APP_STATUS[s].label : "All"}
           </Link>
         ))}
@@ -51,12 +51,12 @@ export default async function AdminApplications({ searchParams }: { searchParams
       </div>
       <p className="mt-4 text-sm text-slate-500">{total.toLocaleString("en-PH")} application{total === 1 ? "" : "s"}</p>
 
-      <ul className="mt-2 divide-y divide-slate-200 rounded-xl border border-slate-200 text-sm">
+      <ul className="mt-2 divide-y divide-slate-200 card text-sm">
         {rows.length === 0 && <li className="p-6 text-center text-slate-500">No applications match.</li>}
         {rows.map((r) => (
           <li key={r.id} className="p-4">
             <div className="flex flex-wrap items-center gap-2">
-              <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${APP_STATUS[r.status].style}`}>{APP_STATUS[r.status].label}</span>
+              <span className={`rounded px-2 py-0.5 text-xs font-medium ${APP_STATUS[r.status].style}`}>{APP_STATUS[r.status].label}</span>
               <span className="text-xs text-slate-500">{dateFmt(r.createdAt)}</span>
             </div>
             <Link href={`/listings/${r.propertyId}`} className="mt-1 block truncate font-semibold hover:text-emerald-700">{r.title}</Link>

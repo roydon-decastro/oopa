@@ -1,3 +1,4 @@
+import SceneArt from "@/components/SceneArt";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, asc, eq, gte } from "drizzle-orm";
@@ -43,15 +44,15 @@ export default async function BuildingDashboard({
         <div className="flex items-center gap-4">
           <div className="size-20 shrink-0 overflow-hidden rounded-lg bg-slate-100">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {b.photos[0] && <img src={b.photos[0].url} alt="" className="h-full w-full object-cover" />}
+            {b.photos[0] ? <img src={b.photos[0].url} alt="" className="h-full w-full object-cover" /> : <SceneArt seed={b.id} type="apartment" />}
           </div>
           <div>
-            <h1 className="text-3xl font-bold">{b.name}</h1>
+            <h1 className="page-title">{b.name}</h1>
             <p className="text-slate-600">{[b.street, b.barangay, b.city, b.province].filter(Boolean).join(", ")}</p>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href={`/dashboard/buildings/${b.id}/meters`} className="btn">⚡💧 Meter readings</Link>
+          <Link href={`/dashboard/buildings/${b.id}/meters`} className="btn">Meter readings</Link>
           <Link href={`/buildings/${b.id}`} className="btn-outline">View public page</Link>
           <Link href={`/dashboard/buildings/${b.id}/managers`} className="btn-outline">Managers</Link>
           <Link href={`/dashboard/buildings/${b.id}/edit`} className="btn-outline">Edit building</Link>

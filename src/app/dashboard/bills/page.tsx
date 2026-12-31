@@ -22,7 +22,7 @@ export default async function OwnerBills() {
   const noAccounts = !!own && billSettingsOf(own.owner.billSettings).accounts.length === 0;
 
   const list = (rows: typeof all, empty: string) => rows.length === 0 ? <p className="mt-3 text-sm text-slate-600">{empty}</p> : (
-    <ul className="mt-4 divide-y divide-slate-200 rounded-xl border border-slate-200">
+    <ul className="mt-4 divide-y divide-slate-200 card">
       {rows.map(({ b, unit }) => (
         <li key={b.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 text-sm">
@@ -49,7 +49,7 @@ export default async function OwnerBills() {
     <main className="mx-auto max-w-4xl px-4 py-10">
       <Link href="/dashboard" className="text-sm text-slate-500 hover:text-emerald-700">← My listings</Link>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold">Utility bills</h1>
+        <h1 className="page-title">Utility bills</h1>
         <Link href="/dashboard/bills/settings" className="btn-outline">Bill settings</Link>
       </div>
       <p className="mt-1 text-slate-600">A bill is made each time you save a meter reading, and the renter sees it right away.</p>
@@ -61,9 +61,9 @@ export default async function OwnerBills() {
           Your bills don&apos;t say where to pay yet. <Link href="/dashboard/bills/settings" className="font-medium underline">Add your GCash or bank accounts</Link>
         </p>
       )}
-      <section aria-label="Payments to confirm" className="mt-8"><h2 className="text-xl font-semibold">Payments to confirm</h2>{list(marked, "None right now. When a renter marks a bill as paid, it shows here.")}</section>
-      <section aria-label="Unpaid" className="mt-10"><h2 className="text-xl font-semibold">Unpaid</h2>{list(unpaid, "No unpaid bills.")}</section>
-      {paid.length > 0 && <section aria-label="Paid" className="mt-10"><h2 className="text-xl font-semibold">Recently paid</h2>{list(paid, "")}</section>}
+      <section aria-label="Payments to confirm" className="mt-8"><h2 className="section-title">Payments to confirm</h2>{list(marked, "None right now. When a renter marks a bill as paid, it shows here.")}</section>
+      <section aria-label="Unpaid" className="mt-10"><h2 className="section-title">Unpaid</h2>{list(unpaid, "No unpaid bills.")}</section>
+      {paid.length > 0 && <section aria-label="Paid" className="mt-10"><h2 className="section-title">Recently paid</h2>{list(paid, "")}</section>}
     </main>
   );
 }

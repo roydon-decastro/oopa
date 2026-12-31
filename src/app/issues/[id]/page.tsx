@@ -48,11 +48,11 @@ export default async function IssuePage({ params, searchParams }: { params: Prom
       <Link href={i.isOwner ? "/dashboard/issues" : "/issues"} className="text-sm text-slate-500 hover:text-emerald-700">← {i.isOwner ? "Issues" : "My issues"}</Link>
       {sent && !i.isOwner && <p className="mt-6 rounded-md bg-emerald-50 px-4 py-3 text-sm text-emerald-800">Sent to {other.name}. Their reply will appear here.</p>}
       <div className="mt-6 flex flex-wrap items-center gap-2 text-xs font-medium">
-        <span className={`rounded-full px-2 py-0.5 ${ISSUE_STATUS[i.status].style}`}>{ISSUE_STATUS[i.status].label}</span>
-        {i.urgent && <span className="rounded-full bg-red-100 px-2 py-0.5 text-red-800">Urgent</span>}
+        <span className={`rounded px-2 py-0.5 ${ISSUE_STATUS[i.status].style}`}>{ISSUE_STATUS[i.status].label}</span>
+        {i.urgent && <span className="rounded bg-red-100 px-2 py-0.5 text-red-800">Urgent</span>}
         <span className="text-slate-500">{categoryLabel(i.category)}</span>
       </div>
-      <h1 className="mt-1 break-words text-3xl font-bold">{i.title}</h1>
+      <h1 className="mt-1 break-words page-title">{i.title}</h1>
       <p className="mt-1 text-slate-600">{i.property.title}</p>
       <p className="mt-1 text-sm text-slate-600">
         {i.isOwner ? "Raised by" : "Owner:"} {other.name} · {other.phone && <><a className="underline" href={`tel:${other.phone}`}>{other.phone}</a> · </>}

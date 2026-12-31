@@ -12,6 +12,8 @@
     "db:studio": "drizzle-kit studio"
   },
   "dependencies": {
+    "@fontsource-variable/albert-sans": "^6.0.0",
+    "@fontsource/zen-kaku-gothic-new": "^6.0.1",
     "@neondatabase/serverless": "^1.2.0",
     "@react-pdf/renderer": "^4.9.2",
     "@vercel/blob": "^2.9.0",

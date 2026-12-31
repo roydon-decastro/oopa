@@ -41,7 +41,7 @@ export default function BillSettingsForm({ initial: s, contact }: { initial: Bil
         <p className="mb-3 text-sm text-slate-600">These apply to readings you save from now on. Bills already made don&apos;t change.</p>
         <label className="flex items-center gap-2 text-sm">Due <input className="input w-20" name="dueDays" type="number" min={0} max={60} step={1} required defaultValue={s.dueDays} aria-label="Days to pay" /> days after the reading</label>
         <p className="mb-2 mt-4 text-sm text-slate-600">Each is a percentage of the usage charge. VAT is worked out on the usage charge plus the other two.</p>
-        <div className="grid gap-4 sm:grid-cols-2">{extras("electricity", "⚡ Electricity")}{extras("water", "💧 Water")}</div>
+        <div className="grid gap-4 sm:grid-cols-2">{extras("electricity", "Electricity")}{extras("water", "Water")}</div>
       </fieldset>
       <fieldset className="space-y-4">
         <legend className="mb-3 text-lg font-semibold">At the bottom of the bill</legend>

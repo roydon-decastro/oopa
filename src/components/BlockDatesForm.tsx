@@ -9,7 +9,7 @@ export default function BlockDatesForm({ units, today }: { units: { id: string; 
   return (
     <form action={action} className="flex flex-wrap items-end gap-3 rounded-xl border border-dashed border-slate-300 p-4 text-sm">
       <div className="w-full">
-        <h2 className="font-semibold">Block dates</h2>
+        <h2 className="subsection-title">Block dates</h2>
         <p className="text-slate-600">For nights booked on another site, repairs or your own use. Guests can&apos;t book them.</p>
       </div>
       <label className="min-w-48 flex-1"><span className="label">Unit</span>

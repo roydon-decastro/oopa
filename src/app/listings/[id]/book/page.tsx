@@ -24,7 +24,7 @@ export default async function BookPage({ params, searchParams }: {
   if (problem) {
     return (
       <main className="mx-auto max-w-xl px-4 py-16 text-center">
-        <h1 className="text-2xl font-bold">Those dates don&apos;t work</h1>
+        <h1 className="page-title">Those dates don&apos;t work</h1>
         <p className="mt-3 text-slate-600">{problem}</p>
         <Link href={`/listings/${id}`} className="btn mt-6">Choose other dates</Link>
       </main>
@@ -35,9 +35,9 @@ export default async function BookPage({ params, searchParams }: {
   return (
     <main className="mx-auto max-w-3xl px-4 py-10">
       <Link href={`/listings/${id}`} className="text-sm text-slate-500 hover:text-emerald-700">← Change dates</Link>
-      <h1 className="mt-2 text-3xl font-bold">Book your stay</h1>
+      <h1 className="mt-2 page-title">Book your stay</h1>
       <p className="mt-1 text-slate-600">{p.title} · hosted by {p.owner.name}</p>
-      <section className="my-8 grid gap-6 rounded-xl border border-slate-200 bg-slate-50 p-5 sm:grid-cols-2">
+      <section className="my-8 grid gap-6 card bg-slate-50 p-5 sm:grid-cols-2">
         <dl className="space-y-2 text-sm">
           <div><dt className="text-slate-500">Check-in</dt><dd className="font-medium">{shortDate(dates.checkIn)}, from {clock(p.terms.checkInTime)}</dd></div>
           <div><dt className="text-slate-500">Check-out</dt><dd className="font-medium">{shortDate(dates.checkOut)}, by {clock(p.terms.checkOutTime)}</dd></div>

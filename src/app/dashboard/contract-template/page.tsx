@@ -28,7 +28,7 @@ export default async function ContractTemplatePage({ searchParams }: { searchPar
   return (
     <main className="mx-auto max-w-4xl px-4 py-10">
       <Link href="/dashboard" className="text-sm text-slate-500 hover:text-emerald-700">← My listings</Link>
-      <h1 className="mt-2 text-3xl font-bold">My contract template</h1>
+      <h1 className="mt-2 page-title">My contract template</h1>
       <nav aria-label="Template" className="mt-4 flex w-fit gap-1 rounded-lg bg-slate-100 p-1 text-sm">
         {tab("/dashboard/contract-template", "Contract of lease", !bnb)}
         {tab("/dashboard/contract-template?type=bnb", "Short stays (bed and breakfast)", bnb)}
@@ -44,7 +44,7 @@ export default async function ContractTemplatePage({ searchParams }: { searchPar
       <div className="mt-6">
         <LessorProfileForm name={me?.name ?? ""} profile={profile.success ? profile.data : { civilStatus: "", citizenship: "", address: "" }} />
       </div>
-      <h2 className="mt-10 text-xl font-semibold">{bnb ? "Agreement wording" : "Contract wording"}</h2>
+      <h2 className="mt-10 section-title">{bnb ? "Agreement wording" : "Contract wording"}</h2>
       <p className="mt-1 text-sm text-slate-600">
         {bnb
           ? "Optional. Prices, times, fees and house rules come from each unit, so change the wording only if you want different terms for all your bookings. Agreements already signed don\u2019t change when you edit this."
@@ -56,7 +56,7 @@ export default async function ContractTemplatePage({ searchParams }: { searchPar
         {" "}Please have a lawyer check your template before you rely on it.
       </p>
 
-      <details className="mt-6 rounded-xl border border-slate-200 p-4 text-sm">
+      <details className="mt-6 card p-4 text-sm">
         <summary className="cursor-pointer font-semibold">What the words in [BRACKETS] are, and how to format</summary>
         <p className="mt-3 text-slate-600">{bnb ? "Each one is filled in from the booking and the unit." : "Each one is replaced by an answer from the Contract details form."} Keep them where you want that answer to appear.</p>
         <table className="mt-3 w-full">

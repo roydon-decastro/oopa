@@ -71,7 +71,7 @@ export default async function EditChecklist({ params }: { params: Promise<{ id: 
       <Link href={row?.sentAt ? checklistPath(id, kind) : kind === "move_out" ? `/applications/${id}/move-out` : "/dashboard/applications"} className="text-sm text-slate-500 hover:text-emerald-700">
         ← {row?.sentAt ? "Checklist" : kind === "move_out" ? "Move-out" : "Applications"}
       </Link>
-      <h1 className="mt-2 text-3xl font-bold">{KIND_LABEL[kind]}</h1>
+      <h1 className="mt-2 page-title">{KIND_LABEL[kind]}</h1>
       <p className="mt-1 text-slate-600">{t.renter.name} · {t.property.title}</p>
       <p className="mt-3 text-sm text-slate-600">
         {kind === "move_in"

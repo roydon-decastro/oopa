@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { BILLING_OPTIONS, type Billing, type Utility } from "@/lib/utilities";
+import UtilityIcon from "@/components/UtilityIcon";
 
 type Values = {
   electricityBilling?: Billing | null; electricityRatePhp?: number | null; electricityFixedPhp?: number | null;
@@ -41,7 +42,7 @@ function One({ utility, mode, initial, inherited }: { utility: Utility; mode: st
   const unit = e ? "kWh" : "m³";
   return (
     <div className="rounded-lg border border-slate-200 p-4">
-      <p className="font-medium">{e ? "⚡ Electricity" : "💧 Water"}</p>
+      <p className="font-medium"><UtilityIcon utility={utility} /> {e ? "Electricity" : "Water"}</p>
       <label className="mt-2 block">
         <span className="label">How it&apos;s charged</span>
         <select className="input" name={`${prefix}Billing`} value={billing} onChange={(ev) => setBilling(ev.target.value)}>

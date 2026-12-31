@@ -130,7 +130,7 @@ export default function UnitGrid({ buildingId, units, floorCount, dorm = false }
       </div>
       )}
 
-      <div className={`sticky top-0 z-10 mt-6 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 text-sm shadow-sm ${pending ? "opacity-60" : ""}`}>
+      <div className={`sticky top-0 z-10 mt-6 flex flex-wrap items-center gap-2 card p-3 text-sm ${pending ? "opacity-60" : ""}`}>
         {selected.length === 0 ? (
           <span className="text-slate-500">Tip: tick {word}s (or a whole floor) to update them together.</span>
         ) : (
@@ -181,7 +181,7 @@ export default function UnitGrid({ buildingId, units, floorCount, dorm = false }
             )}
           </div>
         ) : (
-          <div key={f} className="rounded-xl border border-slate-200 p-3">
+          <div key={f} className="card p-3">
             <label className="mb-2 flex items-center gap-2 text-sm font-semibold">
               <input type="checkbox" className="size-4 accent-emerald-700"
                 checked={units.filter((u) => (u.floor ?? 1) === f).every((u) => selected.includes(u.id))}
@@ -216,13 +216,13 @@ export default function UnitGrid({ buildingId, units, floorCount, dorm = false }
                     </div>
                   )}
                   {u.bookingRequests > 0 && (
-                    <Link href={`/dashboard/bookings?property=${u.id}`} className="mt-1 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
+                    <Link href={`/dashboard/bookings?property=${u.id}`} className="mt-1 inline-block rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
                       {u.bookingRequests} booking request{u.bookingRequests > 1 ? "s" : ""}
                     </Link>
                   )}
                   {u.pending > 0 && (
                     <Link href={`/dashboard/applications?property=${u.id}`}
-                      className="mt-1 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
+                      className="mt-1 inline-block rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
                       {u.pending} new application{u.pending > 1 ? "s" : ""}
                     </Link>
                   )}

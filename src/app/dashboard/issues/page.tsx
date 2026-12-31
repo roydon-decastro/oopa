@@ -30,7 +30,7 @@ export default async function OwnerIssues() {
   return (
     <main className="mx-auto max-w-5xl px-4 py-10">
       <Link href="/dashboard" className="text-sm text-slate-500 hover:text-emerald-700">← My listings</Link>
-      <h1 className="mt-2 text-3xl font-bold">Issues</h1>
+      <h1 className="mt-2 page-title">Issues</h1>
       <p className="mt-2 text-sm text-slate-600">
         Repairs, complaints and requests from your renters and guests. Issues about a place you rent yourself are under <Link href="/issues" className="text-emerald-700 underline">My issues</Link>.
       </p>
@@ -42,7 +42,7 @@ export default async function OwnerIssues() {
         const list = rows.filter((i) => i.status === status);
         return list.length > 0 && (
           <section key={status} className="mt-8">
-            <h2 className="text-xl font-semibold">{title} ({list.length})</h2>
+            <h2 className="section-title">{title} ({list.length})</h2>
             <ul className="mt-3 space-y-3">
               {list.map((i) => (
                 <IssueCard key={i.id} issue={i} where={`${i.renter.name} · ${i.property.title}`}

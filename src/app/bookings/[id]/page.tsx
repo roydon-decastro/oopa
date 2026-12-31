@@ -71,20 +71,20 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           <PrintButton />
         </div>
         {sent && s.key === "requested" && !isHost && <p className="mt-6 rounded-md bg-emerald-50 px-4 py-3 text-sm text-emerald-800">Booking request sent to {owner.name}.</p>}
-        <span className={`mt-6 inline-block rounded-full px-2 py-0.5 text-xs font-medium ${s.style}`}>{isHost && s.key === "requested" ? "Needs your answer" : s.label}</span>
-        <h1 className="mt-1 text-3xl font-bold"><Link href={`/listings/${b.property.id}`} className="hover:text-emerald-700">{b.property.title}</Link></h1>
+        <span className={`mt-6 inline-block rounded px-2 py-0.5 text-xs font-medium ${s.style}`}>{isHost && s.key === "requested" ? "Needs your answer" : s.label}</span>
+        <h1 className="mt-1 page-title"><Link href={`/listings/${b.property.id}`} className="hover:text-emerald-700">{b.property.title}</Link></h1>
         <p className="mt-1 text-slate-600">{shortDate(b.checkIn)} to {shortDate(b.checkOut)} · {nightsLabel(q.nights)} · {b.guests} guest{b.guests === 1 ? "" : "s"}</p>
         {NOTE[s.key] && <p className="mt-3 text-sm text-slate-700">{NOTE[s.key]}</p>}
         <div className="mt-4 flex flex-wrap items-center gap-2">
           {!isHost && (s.key === "confirmed" || s.key === "staying") && (
-            <Link href={`/issues/new?property=${b.property.id}`} className="btn-outline px-3 py-1.5 text-sm">🛠 Report an issue</Link>
+            <Link href={`/issues/new?property=${b.property.id}`} className="btn-outline px-3 py-1.5 text-sm">Report an issue</Link>
           )}
           <BookingActions id={b.id} actions={actions} />
         </div>
 
-        <div className="my-8 grid gap-6 rounded-xl border border-slate-200 p-5 sm:grid-cols-2">
+        <div className="my-8 grid gap-6 card p-5 sm:grid-cols-2">
           <div>
-            <h2 className="font-semibold">{isHost ? "Guest" : "Host"}</h2>
+            <h2 className="subsection-title">{isHost ? "Guest" : "Host"}</h2>
             {isHost ? (
               <dl className="mt-2 space-y-1 text-sm text-slate-700">
                 <div>{f.fullName}</div>

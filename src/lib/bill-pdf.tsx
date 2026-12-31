@@ -4,7 +4,7 @@ import type { BillSheetData } from "./bill";
 
 // Draws the same bill as src/components/BillSheet.tsx. Runs in plain Node, with the PDF's built-in Helvetica.
 
-const GRAY = "#64748b", RED = "#dc2626";
+const GRAY = "#65665c", RED = "#a2412c";
 const c = StyleSheet.create({
   page: { paddingVertical: 48, paddingHorizontal: 46, fontFamily: "Helvetica", fontSize: 10, color: "#000" },
   title: { fontFamily: "Helvetica-Bold", fontSize: 15, paddingBottom: 7, borderBottomWidth: 1.5, borderColor: "#000", marginBottom: 16 },
@@ -12,11 +12,11 @@ const c = StyleSheet.create({
   label: { width: 115 },
   grow: { flex: 1 },
   figure: { width: 125, color: GRAY },
-  section: { borderTopWidth: 1, borderStyle: "dotted", borderColor: "#334155", marginTop: 12, paddingTop: 6 },
+  section: { borderTopWidth: 1, borderStyle: "dotted", borderColor: "#41423a", marginTop: 12, paddingTop: 6 },
   heading: { fontFamily: "Helvetica-Bold", marginBottom: 12 },
   total: { fontFamily: "Helvetica-Bold", fontSize: 13, color: RED },
   small: { fontSize: 8, color: GRAY, marginBottom: 2 },
-  tagline: { fontFamily: "Helvetica-Bold", fontSize: 11, color: "#0284c7", textAlign: "center", marginTop: 28 },
+  tagline: { fontFamily: "Helvetica-Bold", fontSize: 11, color: "#4b6b84", textAlign: "center", marginTop: 28 },
 });
 
 /** The built-in fonts only have Western European letters: ñ and m³ are fine, ₱ and emoji aren't. */
@@ -41,7 +41,7 @@ export function billPdf(s: BillSheetData): Promise<Buffer> {
         <View style={c.section}>
           <View style={c.row}><Text style={[c.grow, c.total]}>TOTAL AMOUNT DUE</Text><Text style={[c.figure, c.total]}>{s.total}</Text></View>
           {s.due && <View style={c.row}><Text style={c.grow}>Payment due date</Text><Text style={c.figure}>{s.due}</Text></View>}
-          {s.paid && <View style={c.row}><Text style={c.grow}>Status</Text><Text style={[c.figure, { color: "#047857", fontFamily: "Helvetica-Bold" }]}>{s.paid}</Text></View>}
+          {s.paid && <View style={c.row}><Text style={c.grow}>Status</Text><Text style={[c.figure, { color: "#465b3d", fontFamily: "Helvetica-Bold" }]}>{s.paid}</Text></View>}
         </View>
         {s.accounts.length > 0 && (
           <View style={c.section}>

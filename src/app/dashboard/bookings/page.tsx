@@ -33,9 +33,9 @@ export default async function HostBookings({ searchParams }: { searchParams: Pro
     const f = b.form as GuestFormData;
     const q = b.quote as StayQuote;
     return (
-      <li key={b.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-4">
+      <li key={b.id} className="flex flex-wrap items-center justify-between gap-3 card p-4">
         <div>
-          <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${b.state.style}`}>{b.state.key === "requested" ? "Needs your answer" : b.state.label}</span>
+          <span className={`rounded px-2 py-0.5 text-xs font-medium ${b.state.style}`}>{b.state.key === "requested" ? "Needs your answer" : b.state.label}</span>
           <p className="mt-1 font-semibold">{f.fullName} · {b.guests} guest{b.guests === 1 ? "" : "s"}</p>
           <p className="text-sm text-slate-600">{shortDate(b.checkIn)} to {shortDate(b.checkOut)} · {nightsLabel(q.nights)} · {formatPHP(q.totalPhp)}</p>
           <p className="text-sm text-slate-600">{b.property.title}</p>
@@ -46,7 +46,7 @@ export default async function HostBookings({ searchParams }: { searchParams: Pro
   };
   const section = (title: string, list: typeof all, empty?: string) => (list.length || empty) ? (
     <section className="mt-8">
-      <h2 className="text-xl font-semibold">{title}</h2>
+      <h2 className="section-title">{title}</h2>
       {list.length ? <ul className="mt-3 space-y-3">{list.map(card)}</ul> : <p className="mt-2 text-sm text-slate-600">{empty}</p>}
     </section>
   ) : null;
@@ -55,7 +55,7 @@ export default async function HostBookings({ searchParams }: { searchParams: Pro
     <main className="mx-auto max-w-5xl px-4 py-10">
       <Link href="/dashboard" className="text-sm text-slate-500 hover:text-emerald-700">← My listings</Link>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold">Bookings</h1>
+        <h1 className="page-title">Bookings</h1>
         <Link href="/dashboard/contract-template?type=bnb" className="btn-outline">Short-stay agreement</Link>
       </div>
       <p className="mt-2 text-sm text-slate-600">
@@ -73,7 +73,7 @@ export default async function HostBookings({ searchParams }: { searchParams: Pro
           {section("Upcoming and current stays", by("staying", "confirmed"), "No confirmed stays yet.")}
           {units.length > 0 && <div className="mt-8"><BlockDatesForm units={units} today={today} /></div>}
           {blocks.length > 0 && (
-            <ul className="mt-3 divide-y divide-slate-200 rounded-xl border border-slate-200 text-sm">
+            <ul className="mt-3 divide-y divide-slate-200 card text-sm">
               {blocks.map((b) => (
                 <li key={b.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-2">
                   <span>{b.property.title} · nights of {shortDate(b.checkIn)}{addDays(b.checkIn, 1) === b.checkOut ? "" : ` to ${shortDate(addDays(b.checkOut, -1))}`}{b.note ? ` · ${b.note}` : ""}</span>

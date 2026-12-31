@@ -19,7 +19,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ token: s
   if (!p) {
     return (
       <main className="mx-auto max-w-xl px-4 py-16 text-center">
-        <h1 className="text-2xl font-bold">This application link isn&apos;t valid</h1>
+        <h1 className="page-title">This application link isn&apos;t valid</h1>
         <p className="mt-3 text-slate-600">It may have been replaced by a newer link, or the listing was removed. Ask the owner to send you a new link.</p>
         <Link href="/listings" className="btn mt-6">Browse rentals</Link>
       </main>
@@ -29,8 +29,8 @@ export default async function ApplyPage({ params }: { params: Promise<{ token: s
   const terms = leaseTermsFor(p, p.building);
   const header = (
     <>
-      <p className="text-sm font-semibold uppercase tracking-wide text-emerald-700">Lease application form</p>
-      <h1 className="mt-1 text-3xl font-bold">{p.title}</h1>
+      <p className="text-sm font-medium text-emerald-700">Lease application form</p>
+      <h1 className="mt-1 page-title">{p.title}</h1>
       <p className="mt-1 text-slate-600">Owner: {p.owner.name}</p>
     </>
   );

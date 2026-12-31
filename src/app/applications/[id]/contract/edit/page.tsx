@@ -66,7 +66,7 @@ export default async function EditContract({ params }: { params: Promise<{ id: s
       <Link href={row.contract ? `/applications/${id}/contract` : "/dashboard/applications"} className="text-sm text-slate-500 hover:text-emerald-700">
         ← {row.contract ? "Contract" : "Applications"}
       </Link>
-      <h1 className="mt-2 text-3xl font-bold">{row.contract ? "Edit contract of lease" : "Prepare contract of lease"}</h1>
+      <h1 className="mt-2 page-title">{row.contract ? "Edit contract of lease" : "Prepare contract of lease"}</h1>
       <p className="mt-2 text-slate-600">
         For {f?.fullName ?? "the renter"} at {p.title}. This is{" "}
         {isOwner ? <Link href="/dashboard/contract-template" className="text-emerald-700 underline">your contract template</Link> : <>{owner?.name}&apos;s contract template</>}{" "}

@@ -37,7 +37,7 @@ export default async function OwnerApplications({ searchParams }: { searchParams
   return (
     <main className="mx-auto max-w-5xl px-4 py-10">
       <Link href="/dashboard" className="text-sm text-slate-500 hover:text-emerald-700">← My listings</Link>
-      <h1 className="mt-2 text-3xl font-bold">Applications</h1>
+      <h1 className="mt-2 page-title">Applications</h1>
       {only && <p className="mt-2 text-sm text-slate-600">Showing one property. <Link className="text-emerald-700 underline" href="/dashboard/applications">Show all</Link></p>}
 
       {apps.length === 0 ? (
@@ -52,11 +52,11 @@ export default async function OwnerApplications({ searchParams }: { searchParams
             const leaving = a.moveOut && !a.moveOut.cancelledAt ? a.moveOut : null;
             const inspected = moveOut && moveOut !== "draft";
             return (
-              <li key={a.id} className="rounded-xl border border-slate-200 p-5">
+              <li key={a.id} className="card p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${APP_STATUS[a.status].style}`}>{APP_STATUS[a.status].label}</span>
-                    <h2 className="mt-1 text-lg font-semibold">{a.renter.name}</h2>
+                    <span className={`rounded px-2 py-0.5 text-xs font-medium ${APP_STATUS[a.status].style}`}>{APP_STATUS[a.status].label}</span>
+                    <h2 className="mt-1 subsection-title">{a.renter.name}</h2>
                     <p className="text-sm text-slate-600">
                       for <Link href={`/listings/${a.property.id}`} className="underline">{a.property.title}</Link>
                     </p>
@@ -65,20 +65,20 @@ export default async function OwnerApplications({ searchParams }: { searchParams
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   {a.lease && (
-                    <Link href={`/applications/${a.id}/lease`} className="btn-outline px-3 py-1.5 text-sm">📄 View lease application</Link>
+                    <Link href={`/applications/${a.id}/lease`} className="btn-outline px-3 py-1.5 text-sm">View lease application</Link>
                   )}
                   {a.status === "approved" && (a.contract ? (
                     <Link href={`/applications/${a.id}/contract`} className="btn-outline px-3 py-1.5 text-sm">
-                      📝 Contract · {a.contract.reviewedAt ? "reviewed by renter" : a.contract.sentAt ? "sent" : "draft"}
+                      Contract · {a.contract.reviewedAt ? "reviewed by renter" : a.contract.sentAt ? "sent" : "draft"}
                     </Link>
                   ) : (
-                    <Link href={`/applications/${a.id}/contract/edit`} className="btn px-3 py-1.5 text-sm">📝 Prepare contract</Link>
+                    <Link href={`/applications/${a.id}/contract/edit`} className="btn px-3 py-1.5 text-sm">Prepare contract</Link>
                   ))}
                   {a.status === "approved" && (
                     <>
-                      <Link href={checklistPath(a.id, "move_in")} className="btn-outline px-3 py-1.5 text-sm">📋 {KIND_LABEL.move_in}{moveIn && ` · ${moveIn}`}</Link>
+                      <Link href={checklistPath(a.id, "move_in")} className="btn-outline px-3 py-1.5 text-sm">{KIND_LABEL.move_in}{moveIn && ` · ${moveIn}`}</Link>
                       <Link href={inspected ? checklistPath(a.id, "move_out") : `/applications/${a.id}/move-out`} className={`${leaving && !inspected && waitingFor(leaving) === "owner" ? "btn" : "btn-outline"} px-3 py-1.5 text-sm`}>
-                        📦 {inspected ? `${KIND_LABEL.move_out} · ${moveOut}` : `Move-out${leaving ? ` · ${shortDate(leaving.moveOutDate)}` : ""}`}
+                        {inspected ? `${KIND_LABEL.move_out} · ${moveOut}` : `Move-out${leaving ? ` · ${shortDate(leaving.moveOutDate)}` : ""}`}
                       </Link>
                     </>
                   )}

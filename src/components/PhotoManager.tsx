@@ -9,7 +9,7 @@ export default function PhotoManager({ photos, onDelete }: { photos: { id: strin
 
   return (
     <section className="mb-8">
-      <h2 className="mb-3 text-lg font-semibold">Current photos</h2>
+      <h2 className="mb-3 subsection-title">Current photos</h2>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
         {photos.map((p, i) => (
           <button type="button" key={p.id} onClick={() => toggle(p.id)}

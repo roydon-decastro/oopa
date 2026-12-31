@@ -6,16 +6,16 @@ type Mail = { to: string | string[]; subject: string; heading: string; lines: st
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 function render({ heading, lines, cta }: Mail) {
-  return `<!doctype html><html><body style="margin:0;background:#f8fafc;font-family:Arial,Helvetica,sans-serif;color:#0f172a">
+  return `<!doctype html><html><body style="margin:0;background:#f5f5f0;font-family:Arial,Helvetica,sans-serif;color:#292a25">
   <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
-  <table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border:1px solid #e2e8f0;border-radius:12px">
+  <table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fdfdfb;border:1px solid #d8d8ce;border-radius:4px">
   <tr><td style="padding:28px 32px">
-    <p style="margin:0 0 20px;font-size:20px;font-weight:bold;color:#047857">${SITE_NAME}</p>
+    <p style="margin:0 0 20px;font-size:20px;font-weight:bold;color:#465b3d">${SITE_NAME}</p>
     <h1 style="margin:0 0 16px;font-size:20px">${esc(heading)}</h1>
-    ${lines.map((l) => `<p style="margin:0 0 12px;font-size:15px;line-height:1.5;color:#334155">${esc(l)}</p>`).join("")}
-    ${cta ? `<p style="margin:24px 0 0"><a href="${SITE_URL}${cta.path}" style="display:inline-block;background:#047857;color:#fff;text-decoration:none;padding:12px 20px;border-radius:6px;font-weight:bold">${esc(cta.label)}</a></p>` : ""}
+    ${lines.map((l) => `<p style="margin:0 0 12px;font-size:15px;line-height:1.5;color:#41423a">${esc(l)}</p>`).join("")}
+    ${cta ? `<p style="margin:24px 0 0"><a href="${SITE_URL}${cta.path}" style="display:inline-block;background:#465b3d;color:#fff;text-decoration:none;padding:12px 20px;border-radius:3px;font-weight:bold">${esc(cta.label)}</a></p>` : ""}
   </td></tr></table>
-  <p style="font-size:12px;color:#94a3b8;margin-top:16px">You received this because you have an account on ${SITE_NAME}.</p>
+  <p style="font-size:12px;color:#65665c;margin-top:16px">You received this because you have an account on ${SITE_NAME}.</p>
   </td></tr></table></body></html>`;
 }
 

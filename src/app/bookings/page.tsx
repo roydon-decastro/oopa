@@ -1,3 +1,4 @@
+import SceneArt from "@/components/SceneArt";
 import Link from "next/link";
 import { asc, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -27,7 +28,7 @@ export default async function MyBookings() {
 
   return (
     <main className="mx-auto max-w-4xl px-4 py-10">
-      <h1 className="text-3xl font-bold">My bookings</h1>
+      <h1 className="page-title">My bookings</h1>
       <p className="mt-2 text-sm text-slate-600">Your bed and breakfast stays. Monthly rentals are under <Link href="/applications" className="text-emerald-700 underline">My applications</Link>.</p>
       {rows.length === 0 ? (
         <div className="mt-10 rounded-xl border border-dashed border-slate-300 p-12 text-center">
@@ -42,13 +43,13 @@ export default async function MyBookings() {
             const cover = b.property.photos[0] ?? b.property.building?.photos[0];
             return (
               <li key={b.id}>
-                <Link href={`/bookings/${b.id}`} className="flex flex-col gap-4 rounded-xl border border-slate-200 p-4 hover:border-emerald-600 sm:flex-row">
+                <Link href={`/bookings/${b.id}`} className="flex flex-col gap-4 card p-4 hover:border-emerald-600 sm:flex-row">
                   <div className="aspect-[4/3] w-full shrink-0 overflow-hidden rounded-lg bg-slate-100 sm:w-36">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {cover && <img src={cover.url} alt="" className="h-full w-full object-cover" />}
+                    {cover ? <img src={cover.url} alt="" className="h-full w-full object-cover" /> : <SceneArt seed={b.property.id} type="bnb" />}
                   </div>
                   <div>
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${s.style}`}>{s.label}</span>
+                    <span className={`rounded px-2 py-0.5 text-xs font-medium ${s.style}`}>{s.label}</span>
                     <p className="mt-1 font-semibold">{b.property.title}</p>
                     <p className="text-sm text-slate-600">{shortDate(b.checkIn)} to {shortDate(b.checkOut)} · {nightsLabel(q.nights)} · {formatPHP(q.totalPhp)}</p>
                     <p className="text-sm text-slate-600">{b.property.city}, {b.property.province}</p>

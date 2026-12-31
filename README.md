@@ -47,6 +47,14 @@ Changing the schema: edit `src/db/schema.ts`, run `npm run db:generate`, then `n
 Access rules (owners edit only the listings they own or manage, renters see only their own applications) are enforced
 in server code, since Neon has no built-in row level security tied to logins.
 
+## Design
+
+Japandi: plaster, pale oak, moss and ink, with thin lines, small corners and no shadows.
+
+- Colours, type and shared classes (`page-title`, `section-title`, `card`, `btn`, `input`) live in `src/app/globals.css`. Tailwind's colour names are re-tuned there (`emerald` is moss, `slate` is plaster and ink), so change a colour there and not on a page. Emails and the bill PDF can't use the CSS and repeat the hex values.
+- Fonts (Zen Kaku Gothic New for headings, Albert Sans for the rest) are bundled from npm. Only Albert Sans has the peso sign, so prices use it.
+- Places without photos get a drawing by property type (`src/components/SceneArt.tsx`), always with a "No photo yet" label on public pages.
+
 ## Roadmap
 
 1. ✅ Project setup

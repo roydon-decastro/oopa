@@ -13,10 +13,10 @@ const heading = "display-title";
 
 const features = [
   ["Whole buildings in minutes", "Enter your building once and we create every unit, 101 to 405 and beyond. Update rent or status for a whole floor at once."],
-  ["Applications you can compare", "Renters apply with move-in date, lease length, occupants and income. See the income-to-rent ratio and approve or decline in one click."],
+  ["Applications you can compare", "Send your application link to renters you've met. They fill in and sign it online, and you approve or reject it."],
   ["Sub-meter billing", "Type in this month's electricity and water readings; usage and charges are calculated per unit, with a printable statement for each tenant."],
   ["Occupancy at a glance", "See which units are occupied, vacant or unlisted, and how full each building is."],
-  ["Your contact stays private", "Renters never see your email or phone. You see theirs once you review an application."],
+  ["Your number isn't public", "Only renters who are logged in can see your contact number. Other visitors can't."],
   ["Free to list", "No listing fees and no commission."],
 ];
 
@@ -24,7 +24,7 @@ const faqs = [
   ["Is it really free?", "Yes. Listing properties and receiving applications is free."],
   ["Can I list a single condo or house?", "Yes. Add single properties and multi-unit buildings from the same account."],
   ["My units have their own Meralco meters.", "Set each utility to sub-metered, included in rent, own meter, or a fixed monthly fee, for the whole building or unit by unit."],
-  ["Who sees my tenants' data?", "Only you. Applications to your properties are visible to you and the renter who sent them, handled under the Data Privacy Act of 2012."],
+  ["Who sees my tenants' data?", "You, any managers you add for that property, and the renter it belongs to. It's handled under the Data Privacy Act of 2012."],
 ];
 
 export default async function OwnersPage({ searchParams }: { searchParams: Promise<{ upgrade?: string }> }) {
@@ -82,7 +82,7 @@ export default async function OwnersPage({ searchParams }: { searchParams: Promi
             {[
               ["Create your account", "Takes a minute. Choose “List my property”."],
               ["Add your property or building", "Photos, rent, advance and deposit, utility rates. Publish when ready."],
-              ["Review applications", "Approve the best fit; their contact details appear so you can arrange the viewing and contract."],
+              ["Meet renters and choose one", "Renters call you to arrange a viewing. Send your application link to the one you like, then prepare the contract."],
             ].map(([t, d], i) => (
               <li key={t} className="card flex flex-col p-7 md:min-h-64">
                 <span className="flex size-12 items-center justify-center rounded-full bg-sage text-lg font-semibold" aria-hidden>{i + 1}</span>
@@ -91,6 +91,7 @@ export default async function OwnersPage({ searchParams }: { searchParams: Promi
               </li>
             ))}
           </ol>
+          <Link href="/owners/guide" className="btn-outline mt-6 px-7 py-3">Read the step-by-step guide</Link>
         </section>
 
         <section className="grid gap-x-16 gap-y-8 pt-28 lg:grid-cols-[1fr_2fr]">
@@ -102,6 +103,8 @@ export default async function OwnersPage({ searchParams }: { searchParams: Promi
                 <dd className="mt-1.5 max-w-2xl leading-relaxed text-slate-600">{a}</dd>
               </div>
             ))}
+            <div className="py-6"><dt className="text-lg font-semibold">Something else?</dt>
+              <dd className="mt-1.5 text-slate-600"><Link href="/owners/guide#faq" className="font-medium text-slate-900 underline underline-offset-4">See more questions and answers</Link></dd></div>
           </dl>
         </section>
 

@@ -22,15 +22,15 @@ export default function SiteNav({ links, name, admin }: { links: NavLink[]; name
         {open ? "Close" : "Menu"}
       </button>
       <div id="site-menu" className={`${open ? "flex" : "hidden"} w-full flex-col gap-1 px-2 pt-3 pb-3 text-[0.9375rem] font-medium lg:flex lg:w-auto lg:flex-1 lg:flex-row lg:items-center lg:p-0`}>
-        <div className="flex flex-col gap-1 lg:mx-auto lg:flex-row lg:gap-6">
+        <div className="flex flex-col gap-1 lg:mx-auto lg:flex-row lg:gap-4 xl:gap-6">
         {links.map((l) => (
           <Link key={l.href} href={l.href} aria-current={l.href === current ? "page" : undefined}
-            className="py-1.5 decoration-2 underline-offset-8 hover:underline aria-[current=page]:underline">
+            className="py-1.5 whitespace-nowrap decoration-2 underline-offset-8 hover:underline aria-[current=page]:underline">
             {l.label}
           </Link>
         ))}
         </div>
-        <div className="mt-2 flex items-center gap-5 border-t border-slate-200 pt-3 lg:mt-0 lg:border-0 lg:pt-0">
+        <div className="mt-2 flex items-center gap-5 whitespace-nowrap border-t border-slate-200 pt-3 lg:mt-0 lg:gap-3 lg:border-0 lg:pt-0 xl:gap-5">
           {admin && <Link href="/admin" className="hover:underline">Admin</Link>}
           {name ? (
             <>

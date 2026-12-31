@@ -177,6 +177,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             <Link href="/dashboard/properties/new" className="btn">Add a property</Link>
             <Link href="/dashboard/buildings/new" className="btn-outline">Add a building</Link>
           </div>
+          <p className="mt-5 text-sm text-slate-600">New here? <Link href="/owners/guide" className="font-medium text-slate-900 underline underline-offset-4">Read the step-by-step guide</Link></p>
         </div>
       ) : (
         <ul className="mt-8 divide-y divide-slate-200 card">

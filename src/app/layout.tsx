@@ -32,6 +32,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       { href: "/dashboard/bookings", label: "Bookings" },
       { href: "/dashboard/bills", label: "Bills" },
       { href: "/dashboard/issues", label: "Issues" },
+      { href: "/owners/guide", label: "Guide" },
     ] : user ? [
       { href: "/applications", label: "My applications" },
       { href: "/bills", label: "My bills" },
@@ -62,6 +63,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             <nav aria-label="Footer" className="flex flex-wrap gap-x-7 gap-y-2 font-medium">
               <Link href="/listings" className="hover:underline">Browse rentals</Link>
               <Link href="/owners" className="hover:underline">For owners</Link>
+              <Link href="/owners/guide" className="hover:underline">Owner guide</Link>
               <Link href="/terms" className="hover:underline">Terms</Link>
               <Link href="/privacy" className="hover:underline">Privacy</Link>
             </nav>

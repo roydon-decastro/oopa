@@ -43,6 +43,7 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.IOException;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -260,12 +261,14 @@ public class MainActivity extends Activity {
                 v.put(MediaStore.Images.Media.DISPLAY_NAME, "Athom " + System.currentTimeMillis() + ".jpg");
                 v.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Athom");
                 cameraPhoto = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+                // Create the empty file now: Android's media scan removes gallery entries that have no file.
+                getContentResolver().openOutputStream(cameraPhoto).close();
                 Intent camera = new Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, cameraPhoto)
                     .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 camera.setClipData(ClipData.newRawUri("", cameraPhoto));
                 chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[] {camera});
-            } catch (RuntimeException e) {
-                cameraPhoto = null; // no shared storage right now: gallery only
+            } catch (IOException | RuntimeException e) {
+                dropCameraPhoto(); // no shared storage right now: gallery only
             }
         }
         try {
@@ -306,7 +309,12 @@ public class MainActivity extends Activity {
 
     /** The camera needs a place to save to before it opens. Remove it if no photo was taken. */
     private void dropCameraPhoto() {
-        if (cameraPhoto != null) getContentResolver().delete(cameraPhoto, null, null);
+        if (cameraPhoto == null) return;
+        try {
+            getContentResolver().delete(cameraPhoto, null, null);
+        } catch (RuntimeException e) {
+            // Already gone.
+        }
         cameraPhoto = null;
     }
 

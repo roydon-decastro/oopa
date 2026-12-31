@@ -134,7 +134,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       {buildings.length > 0 && (
         <section className="mt-8">
           <h2 className="section-title">Buildings</h2>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
             {buildings.map((b) => {
               const rentable = b.units.filter((u) => u.status !== "archived");
               const shops = rentable.filter(isCommercial).length;

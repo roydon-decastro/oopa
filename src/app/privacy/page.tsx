@@ -65,7 +65,7 @@ export default function Privacy() {
       <p>To use any of these rights, email us at <strong>{CONTACT_EMAIL}</strong>. We will reply within 15 working days.</p>
 
       <h2>7. Cookies</h2>
-      <p>We only use cookies that are needed to keep you signed in and secure. We do not use advertising or tracking cookies.</p>
+      <p>We use cookies that keep you signed in and secure, and one that remembers the places you save with the heart. That one stays in your browser for up to a year and isn&rsquo;t linked to your account. We do not use advertising or tracking cookies.</p>
 
       <h2>8. Changes</h2>
       <p>If we change this policy in a meaningful way we will update the date above and, for significant changes, tell you by email.</p>

@@ -1,66 +1,27 @@
 import Link from "next/link";
-import { and, asc, count, desc, eq, gte, ilike, lte, ne, or, sql, type SQL } from "drizzle-orm";
-import { db } from "@/db";
-import { building, buildingPhoto, property, propertyPhoto } from "@/db/schema";
-import { publicListing } from "@/lib/visibility";
+import Heart from "@/components/Heart";
+import ListingFeed from "@/components/ListingFeed";
 import PropertyCard from "@/components/PropertyCard";
+import { cleanSearch, pageNumber, searchListings, type Search } from "@/lib/listing-search";
 import { PROPERTY_TYPES } from "@/lib/ph";
+import { savedIds } from "@/lib/saved";
 
 export const metadata = { title: "Browse rentals · Athom" };
 
-const PAGE_SIZE = 12;
+const href = (sp: Search, page = 1) => {
+  const params = new URLSearchParams(Object.entries(sp).filter(([, v]) => v) as [string, string][]);
+  if (page > 1) params.set("page", String(page));
+  return params.size ? `/listings?${params}` : "/listings";
+};
 
-type Search = { city?: string; type?: string; min?: string; max?: string; beds?: string; for?: string; sort?: string; page?: string };
-
-const num = (v?: string) => (v && !isNaN(Number(v)) ? Number(v) : undefined);
-
-export default async function ListingsPage({ searchParams }: { searchParams: Promise<Search> }) {
-  const sp = await searchParams;
-  const page = Math.max(1, num(sp.page) ?? 1);
-  const where: SQL[] = [publicListing()];
+export default async function ListingsPage({ searchParams }: { searchParams: Promise<Record<string, unknown>> }) {
+  const raw = await searchParams;
+  const sp = cleanSearch(raw);
+  const page = pageNumber(raw.page);
+  const saved = await savedIds();
+  const { rows, total, pages } = await searchListings(sp, page, saved);
   const q = sp.city?.trim();
-  if (q) {
-    const like = `%${q.replace(/[%_]/g, "")}%`;
-    where.push(or(ilike(property.city, like), ilike(property.barangay, like), ilike(property.province, like), ilike(property.title, like))!);
-  }
-  if (sp.type && PROPERTY_TYPES.some(([v]) => v === sp.type)) where.push(eq(property.type, sp.type as typeof property.type.enumValues[number]));
-  // Prices are per night when browsing bed and breakfasts, per month otherwise. The two are never compared.
   const nightly = sp.type === "bnb";
-  const price = nightly ? property.nightlyRatePhp : property.monthlyRentPhp;
-  if (num(sp.min) !== undefined) where.push(gte(price, num(sp.min)!));
-  if (num(sp.max) !== undefined) where.push(lte(price, num(sp.max)!));
-  if (!nightly && (num(sp.min) !== undefined || num(sp.max) !== undefined)) where.push(ne(property.type, "bnb"));
-  if (num(sp.beds) !== undefined) where.push(gte(property.bedrooms, num(sp.beds)!));
-  // "For women" / "For men": places that accept them (their own policy, or mixed / not specified).
-  if (sp.for === "male" || sp.for === "female") {
-    const g = sp.for;
-    where.push(sql`(${property.type} in ('commercial', 'bnb') or coalesce(${property.genderPolicy}, (select ${building.genderPolicy} from ${building} where ${building.id} = ${property.buildingId}), 'any') in ('any', ${g}))`);
-  }
-  const filter = and(...where);
-  const dir = sp.sort === "price_asc" ? asc : sp.sort === "price_desc" ? desc : null;
-  // By price: monthly rentals first, then bed and breakfasts, each by its own price.
-  const isStay = sql`${property.type} = 'bnb'`;
-  const sort = dir ? [isStay, dir(sql`case when ${isStay} then ${property.nightlyRatePhp} else ${property.monthlyRentPhp} end`)] : [desc(property.createdAt)];
-
-  const [rows, [{ total }]] = await Promise.all([
-    db.query.property.findMany({
-      where: filter,
-      orderBy: sort,
-      limit: PAGE_SIZE,
-      offset: (page - 1) * PAGE_SIZE,
-      with: {
-        photos: { orderBy: asc(propertyPhoto.position), limit: 1, columns: { url: true } },
-        building: { columns: { name: true, genderPolicy: true }, with: { photos: { orderBy: asc(buildingPhoto.position), limit: 1, columns: { url: true } } } },
-      },
-    }),
-    db.select({ total: count() }).from(property).where(filter),
-  ]);
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const pageHref = (n: number) => {
-    const params = new URLSearchParams(Object.entries(sp).filter(([, v]) => v) as [string, string][]);
-    params.set("page", String(n));
-    return `/listings?${params}`;
-  };
 
   return (
     <main className="mx-auto max-w-7xl px-4 py-10">
@@ -88,30 +49,34 @@ export default async function ListingsPage({ searchParams }: { searchParams: Pro
           <option value="price_asc">Lowest price</option>
           <option value="price_desc">Highest price</option>
         </select>
+        {sp.saved && <input type="hidden" name="saved" value="1" />}
         <div className="flex gap-2 sm:col-span-3 lg:col-span-7">
           <button className="btn">Search</button>
           <Link href="/listings" className="btn-outline">Clear</Link>
         </div>
       </form>
 
-      <p className="mt-8 text-slate-600">{total} {total === 1 ? "place" : "places"} found</p>
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-slate-600">{total} {sp.saved ? "saved " : ""}{total === 1 ? "place" : "places"} found</p>
+        <Link href={href({ ...sp, saved: sp.saved ? undefined : "1" })} className={`${sp.saved ? "btn" : "btn-outline"} gap-2`}>
+          <Heart filled={!!sp.saved} className="size-4" />
+          {sp.saved ? "Show all places" : "Saved places"}
+        </Link>
+      </div>
 
       {rows.length === 0 ? (
         <div className="mt-6 rounded-xl border border-dashed border-slate-300 p-12 text-center text-slate-600">
-          No rentals match your search yet. Try a nearby city or a wider price range.
+          {sp.saved && saved.length === 0
+            ? "You haven\u2019t saved any places yet. Tap the heart on a place to keep it here."
+            : sp.saved ? "None of your saved places match this search, or they\u2019re no longer listed."
+            : "No rentals match your search yet. Try a nearby city or a wider price range."}
         </div>
       ) : (
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {rows.map((p) => <PropertyCard key={p.id} p={p} />)}
-        </div>
-      )}
-
-      {pages > 1 && (
-        <nav className="mt-10 flex items-center justify-center gap-4 text-sm">
-          {page > 1 && <Link className="btn-outline" href={pageHref(page - 1)}>← Previous</Link>}
-          <span>Page {page} of {pages}</span>
-          {page < pages && <Link className="btn-outline" href={pageHref(page + 1)}>Next →</Link>}
-        </nav>
+        <>
+          {page > 1 && <Link className="btn-outline mt-6" href={href(sp, page - 1)}>Previous places</Link>}
+          <ListingFeed key={`${href(sp, page)} ${total}`} feedKey={`${href(sp, page)} ${total}`} search={sp} page={page} pages={pages} nextHref={href(sp, page + 1)}
+            first={rows.map((p) => ({ id: p.id, card: <PropertyCard p={p} saved={saved.includes(p.id)} /> }))} />
+        </>
       )}
     </main>
   );

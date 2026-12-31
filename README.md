@@ -49,6 +49,10 @@ Changing the schema: edit `src/db/schema.ts`, run `npm run db:generate`, then `n
 Access rules (owners edit only the listings they own or manage, renters see only their own applications) are enforced
 in server code, since Neon has no built-in row level security tied to logins.
 
+## Saved places
+
+The heart on a property is kept in a cookie (`src/lib/saved.ts`), so it works without an account and needs no table. Each browser and the Android app has its own list of up to 100 places.
+
 ## Design
 
 Follows two reference pictures from the owner: soft grey-green page (`#EEF1EE`), white rounded panels, black pill buttons, sage bands and Syne lettering.

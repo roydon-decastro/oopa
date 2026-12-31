@@ -2,6 +2,7 @@ import Link from "next/link";
 import { asc, count, desc } from "drizzle-orm";
 import { db } from "@/db";
 import { buildingPhoto, property, propertyPhoto } from "@/db/schema";
+import { savedIds } from "@/lib/saved";
 import { publicListing } from "@/lib/visibility";
 import ArrowBadge from "@/components/ArrowBadge";
 import BuildingElevation from "@/components/BuildingElevation";
@@ -34,7 +35,7 @@ async function offers() {
 }
 
 export default async function Home() {
-  const [listings, live] = await Promise.all([latest(), offers()]);
+  const [listings, live, saved] = await Promise.all([latest(), offers(), savedIds()]);
   return (
     <main className="px-3 pt-3 sm:px-4 sm:pt-4">
       <div className="mx-auto max-w-[84rem]">
@@ -84,7 +85,7 @@ export default async function Home() {
               <Link href="/listings" className="btn-outline px-6 py-2.5">View all rentals</Link>
             </div>
             <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {listings.map((p) => <PropertyCard key={p.id} p={p} />)}
+              {listings.map((p) => <PropertyCard key={p.id} p={p} saved={saved.includes(p.id)} />)}
             </div>
           </section>
         )}

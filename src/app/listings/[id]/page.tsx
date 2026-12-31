@@ -8,11 +8,13 @@ import { isPosted, isPublicListing, opensOn } from "@/lib/visibility";
 import { isAdmin } from "@/lib/admin";
 import { GENDER_LABEL, bedsLeft, effectiveRules } from "@/lib/dorm";
 import { canManage } from "@/lib/manage";
+import { savedIds } from "@/lib/saved";
 import { getSession } from "@/lib/session";
 import { formatPHP, priceLabel } from "@/lib/format";
 import { takenDates } from "@/lib/booking";
 import { cancellationSummary, clock, isBnb, nightsLabel, shortDate, stayTermsOf, todayPH } from "@/lib/stay";
 import BookingWidget from "@/components/BookingWidget";
+import SaveButton from "@/components/SaveButton";
 import SceneArt from "@/components/SceneArt";
 import { FURNISHING, PROPERTY_TYPES } from "@/lib/ph";
 import { isCommercial } from "@/lib/units";
@@ -46,7 +48,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 export default async function ListingPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [p, session] = await Promise.all([load(id), getSession()]);
+  const [p, session, saved] = await Promise.all([load(id), getSession(), savedIds()]);
   const isOwner = !!p && !!session && await canManage(session.user.id, p.id);
   const admin = isAdmin(session?.user.email);
   if (!p || (!isPublicListing(p) && !isOwner && !admin)) notFound();
@@ -134,7 +136,10 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
 
       <div className="mt-10 grid gap-12 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          <h1 className="page-title">{p.title}</h1>
+          <div className="flex items-start justify-between gap-4">
+            <h1 className="page-title min-w-0 break-words">{p.title}</h1>
+            {isPublicListing(p) && <SaveButton id={p.id} title={p.title} saved={saved.includes(p.id)} />}
+          </div>
           <p className="mt-1 text-slate-600">{[p.street, p.barangay, p.city, p.province].filter(Boolean).join(", ")}</p>
           {p.building && (
             <Link href={`/buildings/${p.building.id}`} className="mt-2 inline-block text-sm text-emerald-700 underline">

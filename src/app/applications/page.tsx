@@ -10,7 +10,7 @@ import { shortDate } from "@/lib/stay";
 import { APP_STATUS } from "@/lib/status";
 import WithdrawButton from "@/components/WithdrawButton";
 
-export const metadata = { title: "My applications · Oopa" };
+export const metadata = { title: "My applications · Athom" };
 
 const NEXT_STEP: Record<string, string> = {
   submitted: "The owner hasn't opened your application yet.",
@@ -63,7 +63,7 @@ export default async function MyApplications({ searchParams }: { searchParams: P
                 ) : <SceneArt seed={a.property.id} type={a.property.type} />}
               </Link>
               <div className="flex-1">
-                <span className={`rounded px-2 py-0.5 text-xs font-medium ${APP_STATUS[a.status].style}`}>{APP_STATUS[a.status].label}</span>
+                <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${APP_STATUS[a.status].style}`}>{APP_STATUS[a.status].label}</span>
                 <Link href={`/listings/${a.property.id}`} className="mt-1 block font-semibold hover:text-emerald-700">{a.property.title}</Link>
                 <p className="text-sm text-slate-600">{formatPHP(a.property.monthlyRentPhp)}/mo · {a.property.city}, {a.property.province}</p>
                 <p className="mt-2 text-sm text-slate-700">

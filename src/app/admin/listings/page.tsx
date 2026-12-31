@@ -8,7 +8,7 @@ import { publicListing } from "@/lib/visibility";
 import { PAGE_SIZE, Pager, dateFmt, pageNum, qs } from "../ui";
 import ListingModeration from "./ListingModeration";
 
-export const metadata = { title: "Listings · Admin · Oopa" };
+export const metadata = { title: "Listings · Admin · Athom" };
 
 const FILTERS = [["", "All"], ["live", "Live"], ["removed", "Taken down"]] as const;
 
@@ -49,7 +49,7 @@ export default async function AdminListings({ searchParams }: { searchParams: Pr
       <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
         {FILTERS.map(([v, label]) => (
           <Link key={v} href={`/admin/listings${qs({ q, show: v, owner })}`}
-            className={`rounded border px-3 py-1 ${show === v ? "border-emerald-700 bg-emerald-700 text-white" : "border-slate-300 hover:border-emerald-600"}`}>
+            className={`rounded-full border px-3 py-1 ${show === v ? "border-emerald-700 bg-emerald-700 text-white" : "border-slate-300 hover:border-emerald-600"}`}>
             {label}
           </Link>
         ))}
@@ -63,8 +63,8 @@ export default async function AdminListings({ searchParams }: { searchParams: Pr
           <li key={r.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-start">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-700">{STATUS_LABEL[r.status]}</span>
-                {r.removedAt && <span className="rounded bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800">Taken down {dateFmt(r.removedAt)}</span>}
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700">{STATUS_LABEL[r.status]}</span>
+                {r.removedAt && <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800">Taken down {dateFmt(r.removedAt)}</span>}
               </div>
               <Link href={`/listings/${r.id}`} className="mt-1 block truncate font-semibold hover:text-emerald-700">{r.title}</Link>
               <p className="text-slate-600">{priceLabel(r)} · {r.city}, {r.province}</p>

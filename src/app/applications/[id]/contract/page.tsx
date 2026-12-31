@@ -11,7 +11,7 @@ import PrintButton from "@/components/PrintButton";
 import PrintSheet from "@/components/PrintSheet";
 import ReviewedButton from "@/components/ReviewedButton";
 
-export const metadata = { title: "Contract of lease · Oopa", robots: { index: false, follow: false } };
+export const metadata = { title: "Contract of lease · Athom", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 const when = (d: Date) => d.toLocaleDateString("en-PH", { dateStyle: "medium", timeZone: "Asia/Manila" });

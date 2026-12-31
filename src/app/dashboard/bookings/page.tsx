@@ -9,7 +9,7 @@ import { requireOwner } from "@/lib/session";
 import { formatPHP } from "@/lib/format";
 import { addDays, bookingLabel, nightsLabel, shortDate, todayPH, type GuestFormData, type StayQuote } from "@/lib/stay";
 
-export const metadata = { title: "Bookings · Oopa" };
+export const metadata = { title: "Bookings · Athom" };
 
 export default async function HostBookings({ searchParams }: { searchParams: Promise<{ property?: string }> }) {
   const { user } = await requireOwner("/dashboard/bookings");
@@ -35,7 +35,7 @@ export default async function HostBookings({ searchParams }: { searchParams: Pro
     return (
       <li key={b.id} className="flex flex-wrap items-center justify-between gap-3 card p-4">
         <div>
-          <span className={`rounded px-2 py-0.5 text-xs font-medium ${b.state.style}`}>{b.state.key === "requested" ? "Needs your answer" : b.state.label}</span>
+          <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${b.state.style}`}>{b.state.key === "requested" ? "Needs your answer" : b.state.label}</span>
           <p className="mt-1 font-semibold">{f.fullName} · {b.guests} guest{b.guests === 1 ? "" : "s"}</p>
           <p className="text-sm text-slate-600">{shortDate(b.checkIn)} to {shortDate(b.checkOut)} · {nightsLabel(q.nights)} · {formatPHP(q.totalPhp)}</p>
           <p className="text-sm text-slate-600">{b.property.title}</p>

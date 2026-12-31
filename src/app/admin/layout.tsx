@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin";
 
-export const metadata = { title: "Admin · Oopa", robots: { index: false } };
+export const metadata = { title: "Admin · Athom", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 const TABS = [
@@ -14,7 +14,7 @@ const TABS = [
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   await requireAdmin();
   return (
-    <main className="mx-auto max-w-6xl px-4 py-10">
+    <main className="mx-auto max-w-7xl px-4 py-10">
       <p className="text-sm font-medium text-emerald-700">Site admin</p>
       <nav className="mt-2 flex gap-1 overflow-x-auto border-b border-slate-200 text-sm">
         {TABS.map(([href, label]) => (

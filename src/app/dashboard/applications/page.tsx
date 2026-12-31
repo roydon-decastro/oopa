@@ -10,7 +10,7 @@ import { KIND_LABEL, checklistPath, inspectionStatus, waitingFor } from "@/lib/i
 import { APP_STATUS } from "@/lib/status";
 import DecisionButtons from "@/components/DecisionButtons";
 
-export const metadata = { title: "Applications · Oopa" };
+export const metadata = { title: "Applications · Athom" };
 
 export default async function OwnerApplications({ searchParams }: { searchParams: Promise<{ property?: string }> }) {
   const { user } = await requireOwner("/dashboard/applications");
@@ -55,7 +55,7 @@ export default async function OwnerApplications({ searchParams }: { searchParams
               <li key={a.id} className="card p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <span className={`rounded px-2 py-0.5 text-xs font-medium ${APP_STATUS[a.status].style}`}>{APP_STATUS[a.status].label}</span>
+                    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${APP_STATUS[a.status].style}`}>{APP_STATUS[a.status].label}</span>
                     <h2 className="mt-1 subsection-title">{a.renter.name}</h2>
                     <p className="text-sm text-slate-600">
                       for <Link href={`/listings/${a.property.id}`} className="underline">{a.property.title}</Link>

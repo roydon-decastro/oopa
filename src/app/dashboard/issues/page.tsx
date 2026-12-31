@@ -7,7 +7,7 @@ import type { IssueStatus } from "@/lib/issue";
 import { manages } from "@/lib/manage";
 import { requireOwner } from "@/lib/session";
 
-export const metadata = { title: "Issues · Oopa" };
+export const metadata = { title: "Issues · Athom" };
 
 const SECTIONS: { status: IssueStatus; title: string }[] = [
   { status: "open", title: "New and open" },

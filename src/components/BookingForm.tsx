@@ -71,7 +71,7 @@ export default function BookingForm({ propertyId, dates, guests, version, templa
       {state?.error && <p role="alert" className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">{state.error}</p>}
       <div>
         <button className="btn" disabled={pending}>{pending ? "Sending…" : "Sign and send booking request"}</button>
-        <p className="mt-2 text-xs text-slate-500">Nothing is charged on Oopa. The booking and the agreement take effect only when the host confirms.</p>
+        <p className="mt-2 text-xs text-slate-500">Nothing is charged on Athom. The booking and the agreement take effect only when the host confirms.</p>
       </div>
     </form>
   );

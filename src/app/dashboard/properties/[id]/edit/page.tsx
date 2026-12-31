@@ -12,7 +12,7 @@ import { requireOwner } from "@/lib/session";
 import { CONTACT_EMAIL } from "@/lib/site";
 import { describeTerms, effectiveTerms } from "@/lib/utilities";
 
-export const metadata = { title: "Edit property · Oopa" };
+export const metadata = { title: "Edit property · Athom" };
 
 export default async function EditPropertyPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -47,9 +47,9 @@ export default async function EditPropertyPage({ params }: { params: Promise<{ i
       </div>
       {row.removedAt && (
         <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-          <p className="font-semibold">This listing was taken down by Oopa and is hidden from renters.</p>
+          <p className="font-semibold">This listing was taken down by Athom and is hidden from renters.</p>
           {row.removedReason && <p className="mt-1">Reason: {row.removedReason}</p>}
-          <p className="mt-1">You can still edit it, but renters won&apos;t see it until Oopa restores it. If you think this is a mistake, email {CONTACT_EMAIL}.</p>
+          <p className="mt-1">You can still edit it, but renters won&apos;t see it until Athom restores it. If you think this is a mistake, email {CONTACT_EMAIL}.</p>
         </div>
       )}
       {row.photos.length > 0 && <PhotoManager photos={row.photos} onDelete={deletePhotos.bind(null, row.id)} />}

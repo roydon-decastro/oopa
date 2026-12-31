@@ -4,7 +4,7 @@ import { AcceptInvite } from "@/components/ManagerForms";
 import { inviteFor } from "@/lib/manage-invite";
 import { getSession } from "@/lib/session";
 
-export const metadata = { title: "Invitation to manage a property · Oopa", robots: { index: false, follow: false } };
+export const metadata = { title: "Invitation to manage a property · Athom", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 export default async function InvitePage({ params }: { params: Promise<{ token: string }> }) {

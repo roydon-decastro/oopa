@@ -7,7 +7,7 @@ import { requireOwner } from "@/lib/session";
 import { shortDate } from "@/lib/stay";
 import { formatPHP2, UTILITY_LABEL } from "@/lib/utilities";
 
-export const metadata = { title: "Utility bills · Oopa" };
+export const metadata = { title: "Utility bills · Athom" };
 
 export default async function OwnerBills() {
   const { user } = await requireOwner("/dashboard/bills");
@@ -31,7 +31,7 @@ export default async function OwnerBills() {
               <BillStatusBadge status={b.status} isOwner />
             </p>
             <p className="text-slate-600">
-              {b.tenants.map((t) => t.renterName).join(", ") || "No renter on Oopa"} · {UTILITY_LABEL[b.utility]}, {monthLabel(b.readingDate)}
+              {b.tenants.map((t) => t.renterName).join(", ") || "No renter on Athom"} · {UTILITY_LABEL[b.utility]}, {monthLabel(b.readingDate)}
               {b.status !== "paid" && b.dueDate && ` · due ${shortDate(b.dueDate)}`}
             </p>
             {b.status === "marked" && b.paidNote && <p className="text-slate-600">How they paid: {b.paidNote}</p>}

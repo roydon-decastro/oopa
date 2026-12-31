@@ -9,7 +9,7 @@ import { billCharges } from "@/lib/bill";
 import PrintButton from "@/components/PrintButton";
 import { effectiveTerms, formatPHP2, formatRate, UNIT, UTILITY_LABEL, type Utility } from "@/lib/utilities";
 
-export const metadata = { title: "Utility statement · Oopa" };
+export const metadata = { title: "Utility statement · Athom" };
 
 export default async function Statement({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ month?: string }>;
@@ -89,7 +89,7 @@ export default async function Statement({ params, searchParams }: {
             </tfoot>
           </table>
         )}
-        <p className="mt-8 text-xs text-slate-500">Generated with Oopa. Please settle together with your monthly rent unless agreed otherwise.</p>
+        <p className="mt-8 text-xs text-slate-500">Generated with Athom. Please settle together with your monthly rent unless agreed otherwise.</p>
       </article>
     </main>
   );

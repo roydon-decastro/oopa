@@ -1,4 +1,4 @@
-// Oopa's default Short-Stay (Bed and Breakfast) Agreement. Each host can edit and save their own copy (user.bnb_template).
+// Athom's default Short-Stay (Bed and Breakfast) Agreement. Each host can edit and save their own copy (user.bnb_template).
 // Same format as the Contract of Lease template (see contract-template.ts). The [BLANKS] are listed in BNB_BLANKS in stay.ts.
 //
 // Notes for whoever edits this:
@@ -74,11 +74,11 @@ If the HOST cancels, or cannot provide the UNIT, the HOST shall promptly refund 
 
 21. **PERSONAL DATA.** The HOST shall use the personal information of the GUEST and companions only for this booking, for security, and to comply with the law, and shall protect it in accordance with the Data Privacy Act of 2012.
 
-22. **NOTICES AND CHANGES.** Notices may be given through Oopa, text message, email or Messenger, to the contact details stated above. Any change to this Agreement is valid only if both parties agree to it in writing, including by message or email.
+22. **NOTICES AND CHANGES.** Notices may be given through Athom, text message, email or Messenger, to the contact details stated above. Any change to this Agreement is valid only if both parties agree to it in writing, including by message or email.
 
 23. **DISPUTES.** The parties shall first try to settle any dispute between themselves, and through barangay conciliation when the law requires it. Any court action shall be filed in the proper court of the city or municipality where the UNIT is located. The losing party shall pay the reasonable attorney's fees and costs that the court may award.
 
 24. **ENTIRE AGREEMENT.** This Agreement is the entire agreement of the parties on the stay. If any provision is declared invalid, the others remain in effect.
 
-25. **ELECTRONIC SIGNATURES.** The parties agree to sign this Agreement electronically under the Electronic Commerce Act of 2000 (Republic Act No. 8792). The GUEST signs by typing his or her full name when requesting the booking. The HOST signs by confirming the booking. This Agreement takes effect only when the HOST confirms, and the names, dates and times recorded by Oopa form part of it.
+25. **ELECTRONIC SIGNATURES.** The parties agree to sign this Agreement electronically under the Electronic Commerce Act of 2000 (Republic Act No. 8792). The GUEST signs by typing his or her full name when requesting the booking. The HOST signs by confirming the booking. This Agreement takes effect only when the HOST confirms, and the names, dates and times recorded by Athom form part of it.
 `;

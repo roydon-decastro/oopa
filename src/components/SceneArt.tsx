@@ -6,10 +6,10 @@
 type Palette = { sky: string; far: string; mid: string; near: string; sun: string; paper: string };
 
 const PALETTES: Palette[] = [
-  { sky: "#e2dfd2", far: "#c2c5b2", mid: "#8f9b80", near: "#526249", sun: "#bd6a50", paper: "#f6f4ec" },
-  { sky: "#d6dcda", far: "#afbcc2", mid: "#76899a", near: "#43576a", sun: "#ecdfc4", paper: "#f3f4ef" },
-  { sky: "#e7dacb", far: "#d2b89f", mid: "#a78768", near: "#665244", sun: "#f8f1e5", paper: "#faf6ee" },
-  { sky: "#dcdad1", far: "#bfbbae", mid: "#8d897c", near: "#45463f", sun: "#ad5540", paper: "#f5f3ec" },
+  { sky: "#c9d1ca", far: "#a9b4aa", mid: "#7c897e", near: "#1d211e", sun: "#f3e2b9", paper: "#ffffff" },
+  { sky: "#cdd6df", far: "#b0bdca", mid: "#8494a3", near: "#23303b", sun: "#f6d9b8", paper: "#ffffff" },
+  { sky: "#e3e0da", far: "#c8c3ba", mid: "#a08a72", near: "#2c2824", sun: "#ffffff", paper: "#faf8f4" },
+  { sky: "#dde1de", far: "#c2c9c3", mid: "#8b948d", near: "#000001", sun: "#e2a27c", paper: "#ffffff" },
 ];
 
 const hash = (s: string) => [...s].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7);

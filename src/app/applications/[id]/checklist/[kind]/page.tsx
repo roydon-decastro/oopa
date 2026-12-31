@@ -11,10 +11,10 @@ import { shortDate } from "@/lib/stay";
 import { UNIT, UTILITY_LABEL, formatPHP2 } from "@/lib/utilities";
 import UtilityIcon from "@/components/UtilityIcon";
 
-export const metadata = { title: "Checklist · Oopa", robots: { index: false, follow: false } };
+export const metadata = { title: "Checklist · Athom", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
-const Badge = ({ c }: { c: Condition | "" }) => c ? <span className={`whitespace-nowrap rounded px-2 py-0.5 text-xs font-medium ${CONDITIONS[c].style}`}>{CONDITIONS[c].label}</span> : <span className="text-slate-400">–</span>;
+const Badge = ({ c }: { c: Condition | "" }) => c ? <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${CONDITIONS[c].style}`}>{CONDITIONS[c].label}</span> : <span className="text-slate-400">–</span>;
 
 function Photos({ urls, label }: { urls: string[]; label: string }) {
   return urls.length > 0 && (

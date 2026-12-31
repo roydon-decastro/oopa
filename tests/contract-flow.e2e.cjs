@@ -58,7 +58,7 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); };
   await o.goto(base + '/dashboard');
   await o.click('a:has-text("Contract template")');
   await o.waitForURL('**/dashboard/contract-template');
-  assert(await o.locator("text=You're using Oopa's default template").count() === 1, 'starts on default');
+  assert(await o.locator("text=You're using Athom's default template").count() === 1, 'starts on default');
   const tpl = o.locator('textarea[aria-label="Contract template"]');
   let t = await tpl.inputValue();
   assert(t.includes('[RENTER NAME]') && t.includes('ABANDONED BELONGINGS') && t.includes('Article 1670'), 'default has blanks and protections');
@@ -179,9 +179,9 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); };
   assert(await r.locator('button:has-text("I\'ve reviewed it, ready to sign")').count() === 1, 'review reset after change');
   log('update resets review');
 
-  // Reset the template to Oopa's default
+  // Reset the template to Athom's default
   await o.goto(base + '/dashboard/contract-template');
-  await o.click('button:has-text("Reset to Oopa default")');
+  await o.click('button:has-text("Reset to Athom default")');
   await o.waitForURL('**/contract-template?reset=1');
   assert((await tpl.inputValue()).includes('**5-day** grace period'), 'template reset to default');
   await o.goto(base + `/applications/${appId}/contract`);

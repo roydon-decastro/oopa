@@ -7,7 +7,7 @@ import { requireUser } from "@/lib/session";
 import { shortDate } from "@/lib/stay";
 import { describeTerms, effectiveTerms, formatPHP2, formatRate, UNIT, UTILITY_LABEL, type Utility } from "@/lib/utilities";
 
-export const metadata = { title: "My bills · Oopa" };
+export const metadata = { title: "My bills · Athom" };
 
 const isOpen = (b: Bill) => b.status === "unpaid" || b.status === "overdue";
 

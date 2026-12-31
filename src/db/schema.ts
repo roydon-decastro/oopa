@@ -21,7 +21,7 @@ export const user = pgTable("user", {
   phone: text("phone"),
   // Set by a site admin. A suspended user can't log in and their listings are taken down.
   suspendedAt: timestamp("suspended_at"),
-  // An owner's own Contract of Lease template (plain text). Null means Oopa's default template.
+  // An owner's own Contract of Lease template (plain text). Null means Athom's default template.
   contractTemplate: text("contract_template"),
   // The same for their short-stay (bed and breakfast) agreement.
   bnbTemplate: text("bnb_template"),

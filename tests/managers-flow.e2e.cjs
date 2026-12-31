@@ -149,7 +149,9 @@ const day = (n) => new Date(Date.now() + 8 * 36e5 + n * 864e5).toISOString().sli
   await m.goto(base + '/dashboard'); assert(!(await main(m)).includes(house) && (await main(m)).includes(casa), 'only the other property is left');
   await m.goto(`${base}/dashboard/properties/${bnb}/managers`); await m.click('button:has-text("Stop managing")'); await m.click('button:has-text("Yes, stop managing")'); await m.waitForURL('**/dashboard?saved=left');
   assert((await main(m)).includes("haven't listed a property yet"), 'nothing left');
-  const cancelled = await invite(o, mp, mail('ben')); await o.click('button:has-text("Cancel invitation")'); await o.click('button:has-text("Yes, cancel it")'); await o.locator('text=Cancel invitation').waitFor({ state: 'detached' });
+  const cancelled = await invite(o, mp, mail('ben')); await o.click('button:has-text("Cancel invitation")'); await o.click('button:has-text("Yes, cancel it")');
+  // The button's label changes before the server has answered, so wait for the invitation itself to go.
+  await o.locator('li', { hasText: mail('ben') }).waitFor({ state: 'detached' });
   await x.goto(base + cancelled); assert((await main(x)).includes("doesn't work anymore"), 'cancelled invitation is dead');
   assert(await status(o, `/dashboard/properties/${id}/edit`) === 200, 'owner still manages it');
   log('ALL MANAGER CHECKS PASSED');

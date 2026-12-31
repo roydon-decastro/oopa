@@ -7,7 +7,7 @@ import { isAdmin } from "@/lib/admin";
 import { PAGE_SIZE, Pager, dateFmt, pageNum, qs } from "../ui";
 import SuspendButton from "./SuspendButton";
 
-export const metadata = { title: "Users · Admin · Oopa" };
+export const metadata = { title: "Users · Admin · Athom" };
 
 const FILTERS = [["", "Everyone"], ["owner", "Owners"], ["renter", "Renters"], ["suspended", "Suspended"]] as const;
 
@@ -46,7 +46,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
       <div className="mt-3 flex flex-wrap gap-2 text-sm">
         {FILTERS.map(([v, label]) => (
           <Link key={v} href={`/admin/users${qs({ q, show: v })}`}
-            className={`rounded border px-3 py-1 ${show === v ? "border-emerald-700 bg-emerald-700 text-white" : "border-slate-300 hover:border-emerald-600"}`}>
+            className={`rounded-full border px-3 py-1 ${show === v ? "border-emerald-700 bg-emerald-700 text-white" : "border-slate-300 hover:border-emerald-600"}`}>
             {label}
           </Link>
         ))}
@@ -60,9 +60,9 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-semibold">{r.name}</span>
-                <span className="rounded bg-slate-100 px-2 py-0.5 text-xs capitalize text-slate-700">{r.role}</span>
-                {isAdmin(r.email) && <span className="rounded bg-emerald-100 px-2 py-0.5 text-xs text-emerald-800">Admin</span>}
-                {r.suspendedAt && <span className="rounded bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800">Suspended {dateFmt(r.suspendedAt)}</span>}
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs capitalize text-slate-700">{r.role}</span>
+                {isAdmin(r.email) && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-800">Admin</span>}
+                {r.suspendedAt && <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800">Suspended {dateFmt(r.suspendedAt)}</span>}
               </div>
               <p className="truncate text-slate-600">{r.email}{r.phone ? ` · ${r.phone}` : ""}</p>
               <p className="text-xs text-slate-500">

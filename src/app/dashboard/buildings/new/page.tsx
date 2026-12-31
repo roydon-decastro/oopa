@@ -3,7 +3,7 @@ import BuildingForm from "@/components/BuildingForm";
 import { createBuilding } from "@/app/dashboard/buildings/actions";
 import { requireOwner } from "@/lib/session";
 
-export const metadata = { title: "Add a building · Oopa" };
+export const metadata = { title: "Add a building · Athom" };
 
 export default async function NewBuildingPage() {
   await requireOwner("/dashboard/buildings/new");

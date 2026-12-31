@@ -10,7 +10,7 @@ import { deleteBuildingPhotos, updateBuilding } from "@/app/dashboard/buildings/
 import { managesBuilding } from "@/lib/manage";
 import { requireOwner } from "@/lib/session";
 
-export const metadata = { title: "Edit building · Oopa" };
+export const metadata = { title: "Edit building · Athom" };
 
 export default async function EditBuildingPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

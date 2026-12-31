@@ -9,7 +9,7 @@ import { leaseTermsFor } from "@/lib/lease";
 import { submitLease } from "@/app/applications/actions";
 import LeaseApplicationForm from "@/components/LeaseApplicationForm";
 
-export const metadata = { title: "Lease application · Oopa", robots: { index: false, follow: false } };
+export const metadata = { title: "Lease application · Athom", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 export default async function ApplyPage({ params }: { params: Promise<{ token: string }> }) {
@@ -40,7 +40,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ token: s
       <main className="mx-auto max-w-xl px-4 py-12">
         {header}
         <p className="mt-6 text-slate-700">
-          {p.owner.name} sent you this link to apply for the lease. Create a free Oopa account or log in to fill in the form.
+          {p.owner.name} sent you this link to apply for the lease. Create a free Athom account or log in to fill in the form.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <Link href={`/signup?next=/apply/${token}`} className="btn">Create an account</Link>

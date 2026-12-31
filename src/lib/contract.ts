@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// Contract of Lease: plain text from the lessor's own template (or Oopa's default). The [BLANKS] in it are
+// Contract of Lease: plain text from the lessor's own template (or Athom's default). The [BLANKS] in it are
 // filled from the contract details form, so the lessor never has to find and replace them by hand.
 
 export const MAX_CONTRACT_LENGTH = 60_000;

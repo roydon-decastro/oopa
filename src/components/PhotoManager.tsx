@@ -16,7 +16,7 @@ export default function PhotoManager({ photos, onDelete }: { photos: { id: strin
             className={`relative overflow-hidden rounded-md ring-2 ${selected.includes(p.id) ? "ring-red-500" : "ring-transparent"}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={p.url} alt="" className="aspect-square w-full object-cover" />
-            {i === 0 && <span className="absolute left-1 top-1 rounded bg-black/60 px-1.5 text-xs text-white">Cover</span>}
+            {i === 0 && <span className="absolute left-1 top-1 rounded-full bg-black/60 px-1.5 text-xs text-white">Cover</span>}
           </button>
         ))}
       </div>

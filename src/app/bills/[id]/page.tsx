@@ -10,7 +10,7 @@ import { billFor } from "@/lib/bill-access";
 import { requireUser } from "@/lib/session";
 import { formatPHP2 } from "@/lib/utilities";
 
-export const metadata = { title: "Utility bill · Oopa" };
+export const metadata = { title: "Utility bill · Athom" };
 
 export default async function BillPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -46,7 +46,7 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
             {b.paidAt && payer && <p>{payer} marked this as paid on {date(b.paidAt)}.{b.paidNote && (isOwner || mine) ? ` ${b.paidNote}` : ""}</p>}
             {b.confirmedAt && <p>{payer ? "The owner confirmed the payment" : "Recorded as paid by the owner"} on {date(b.confirmedAt)}.</p>}
             {unit.perBed && <p>This is one bill for the whole room, shared by everyone staying in it.</p>}
-            {isOwner && b.tenants.length === 0 && <p>No renter on Oopa is matched to this bill, so no renter can see it.</p>}
+            {isOwner && b.tenants.length === 0 && <p>No renter on Athom is matched to this bill, so no renter can see it.</p>}
           </div>
           <div className="mt-4 empty:hidden"><BillActions key={b.status} id={b.id} status={b.status} totalPhp={b.totalPhp} isOwner={isOwner} mine={mine} /></div>
         </section>

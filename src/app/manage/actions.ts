@@ -56,7 +56,7 @@ export async function inviteManager(place: ManagedPlace, _prev: ManagerState, fo
     subject: `${user.name} invited you to manage ${found.name}`,
     heading: `Help manage ${found.name}`,
     lines: [
-      `${user.name} would like you to manage ${found.name} on Oopa with them.`,
+      `${user.name} would like you to manage ${found.name} on Athom with them.`,
       `Log in or create an account with this email address (${email}) to accept. The invitation works for ${INVITE_DAYS} days.`,
       "If you don't know this person, ignore this email.",
     ],

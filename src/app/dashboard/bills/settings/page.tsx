@@ -6,7 +6,7 @@ import BillSettingsForm from "@/components/BillSettingsForm";
 import { billSettingsOf } from "@/lib/bill";
 import { requireOwner } from "@/lib/session";
 
-export const metadata = { title: "Bill settings · Oopa" };
+export const metadata = { title: "Bill settings · Athom" };
 
 export default async function BillSettingsPage() {
   const { user } = await requireOwner("/dashboard/bills/settings");

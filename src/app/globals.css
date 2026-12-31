@@ -1,85 +1,84 @@
 @import "tailwindcss";
 
 /*
-  Oopa's look: Japandi. Plaster walls, pale oak, moss, sumi ink; thin lines, small corners, no shadows.
+  Athom's look: soft grey-green page, white rounded panels, black pill buttons, sage bands, Syne lettering.
 
   Tailwind's colour names are kept but re-tuned here, so every page follows this palette:
-    slate   = plaster and ink (text, lines, surfaces)     emerald = moss (actions, links, "good")
-    amber   = oak (needs attention)                       red     = red ochre (errors, danger)
-    blue/sky = indigo dye (occupied, dates)               violet/orange = plum and clay (unit tags)
+    slate   = page, lines and text                        emerald = sage for tints, black for actions and links
+    amber   = needs attention                             red     = errors, danger
+    blue/sky = occupied, dates                            violet/orange = unit tags
   Change a colour here, not on a page.
 */
 @theme {
-  --font-sans: "Albert Sans Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Zen Kaku Gothic New", "Albert Sans Variable", ui-sans-serif, sans-serif;
+  /* Syne has no peso sign, so ₱ comes from Albert Sans. */
+  --font-sans: "Syne Variable", "Albert Sans Variable", ui-sans-serif, system-ui, sans-serif;
 
-  --font-weight-semibold: 580;
-  --font-weight-bold: 620;
+  --radius-md: 14px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 28px;
 
-  --radius-md: 3px;
-  --radius-lg: 4px;
-  --radius-xl: 5px;
-  --radius-2xl: 6px;
+  --color-white: #ffffff;
+  --color-sage: #a9b4aa;
 
-  --color-white: #fdfdfb;
+  --color-slate-50: #eef1ee;
+  --color-slate-100: #e3e7e3;
+  --color-slate-200: #d9deda;
+  --color-slate-300: #c2c9c3;
+  --color-slate-400: #8b948d;
+  --color-slate-500: #5f6760;
+  --color-slate-600: #4a514b;
+  --color-slate-700: #343a35;
+  --color-slate-800: #1d211e;
+  --color-slate-900: #000001;
 
-  --color-slate-50: #f5f5f0;
-  --color-slate-100: #e6e6de;
-  --color-slate-200: #d8d8ce;
-  --color-slate-300: #bfbfb3;
-  --color-slate-400: #8b8b80;
-  --color-slate-500: #65665c;
-  --color-slate-600: #525349;
-  --color-slate-700: #41423a;
-  --color-slate-800: #33342e;
-  --color-slate-900: #292a25;
+  --color-emerald-50: #e2e9e3;
+  --color-emerald-100: #d3dcd4;
+  --color-emerald-200: #becabf;
+  --color-emerald-300: #a9b4aa;
+  --color-emerald-600: #1d211e;
+  --color-emerald-700: #000001;
+  --color-emerald-800: #26352a;
+  --color-emerald-900: #000001;
 
-  --color-emerald-50: #e8ede2;
-  --color-emerald-100: #dae3d1;
-  --color-emerald-200: #c1ceb6;
-  --color-emerald-300: #a1b294;
-  --color-emerald-600: #5c7250;
-  --color-emerald-700: #465b3d;
-  --color-emerald-800: #37492f;
-  --color-emerald-900: #2b3a25;
-
-  --color-amber-50: #f3ead7;
-  --color-amber-100: #ecdcbc;
-  --color-amber-200: #dcc498;
-  --color-amber-300: #cbab74;
+  --color-amber-50: #f8efd9;
+  --color-amber-100: #f3e2b9;
+  --color-amber-200: #e6cd94;
+  --color-amber-300: #d3b36c;
   --color-amber-500: #ad8243;
   --color-amber-700: #7c5823;
-  --color-amber-800: #6b4a1b;
-  --color-amber-900: #563b15;
-  --color-yellow-50: #f3ead7;
+  --color-amber-800: #64450f;
+  --color-amber-900: #4d350b;
+  --color-yellow-50: #f8efd9;
 
-  --color-red-50: #f5e5df;
-  --color-red-100: #eed4cb;
-  --color-red-200: #dfb5a8;
-  --color-red-300: #cc9180;
-  --color-red-500: #b3553f;
-  --color-red-600: #a2412c;
-  --color-red-700: #8c3422;
-  --color-red-800: #74291a;
+  --color-red-50: #f9e4df;
+  --color-red-100: #f3d0c8;
+  --color-red-200: #e6b2a6;
+  --color-red-300: #d38d7d;
+  --color-red-500: #bb4a37;
+  --color-red-600: #a93a28;
+  --color-red-700: #912e1e;
+  --color-red-800: #752317;
 
-  --color-blue-50: #e3e9ed;
-  --color-blue-100: #d3dde4;
-  --color-blue-300: #9db0bf;
-  --color-blue-800: #2d485e;
-  --color-sky-100: #d3dde4;
-  --color-sky-600: #4b6b84;
-  --color-sky-800: #2d485e;
-  --color-sky-900: #263e52;
+  --color-blue-50: #dfe7ee;
+  --color-blue-100: #cfdbe5;
+  --color-blue-300: #a3b6c6;
+  --color-blue-800: #24425a;
+  --color-sky-100: #cfdbe5;
+  --color-sky-600: #44667f;
+  --color-sky-800: #24425a;
+  --color-sky-900: #1c364b;
 
-  --color-violet-100: #e2dce3;
-  --color-violet-800: #57475b;
-  --color-orange-100: #eed9c7;
-  --color-orange-800: #77421f;
+  --color-violet-100: #e2dbe6;
+  --color-violet-800: #503f58;
+  --color-orange-100: #f3dcc8;
+  --color-orange-800: #743d19;
 }
 
 @layer base {
   body {
     font-family: var(--font-sans);
+    font-variant-numeric: lining-nums;
   }
   h1,
   h2,
@@ -101,17 +100,23 @@
 }
 
 @layer components {
+  .display-title {
+    @apply text-[2rem] leading-[1.08] font-medium tracking-[-0.02em] sm:text-5xl;
+  }
   .page-title {
-    @apply font-display text-[2rem] leading-tight font-normal tracking-[-0.01em] sm:text-4xl;
+    @apply text-3xl leading-tight font-medium tracking-[-0.02em] sm:text-4xl;
   }
   .section-title {
-    @apply font-display text-2xl leading-snug font-normal;
+    @apply text-2xl leading-snug font-medium tracking-[-0.01em];
   }
   .subsection-title {
-    @apply font-display text-xl leading-snug font-normal;
+    @apply text-xl leading-snug font-medium tracking-[-0.01em];
   }
   .card {
-    @apply rounded-lg border border-slate-200 bg-white;
+    @apply rounded-2xl border border-transparent bg-white;
+  }
+  .pill {
+    @apply inline-flex items-center rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-900;
   }
   .input {
     @apply w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-slate-900 placeholder:text-slate-500 focus:border-emerald-700 focus:outline-none focus:ring-1 focus:ring-emerald-700;
@@ -123,29 +128,11 @@
     @apply mb-1 block text-sm font-medium text-slate-700;
   }
   .btn {
-    @apply inline-flex items-center justify-center rounded-md border border-emerald-700 bg-emerald-700 px-4 py-2 text-center font-medium text-white transition-colors hover:border-emerald-900 hover:bg-emerald-900 disabled:opacity-50;
+    @apply inline-flex items-center justify-center rounded-full border border-slate-900 bg-slate-900 px-5 py-2 text-center font-medium text-white transition-colors hover:border-slate-700 hover:bg-slate-700 disabled:opacity-50;
   }
   .btn-outline {
-    @apply inline-flex items-center justify-center rounded-md border border-slate-300 px-4 py-2 text-center font-medium text-slate-800 transition-colors hover:border-slate-800;
+    @apply inline-flex items-center justify-center rounded-full border border-slate-300 bg-white px-5 py-2 text-center font-medium text-slate-900 transition-colors hover:border-slate-900;
   }
-}
-
-/* The capiz window on the home page: its two middle panels slide open once. */
-.capiz-left {
-  animation: capiz-open-left 1.8s cubic-bezier(0.65, 0, 0.2, 1) 0.35s backwards;
-}
-.capiz-right {
-  animation: capiz-open-right 1.8s cubic-bezier(0.65, 0, 0.2, 1) 0.35s backwards;
-}
-@keyframes capiz-open-left {
-  from { transform: translateX(180px); }
-}
-@keyframes capiz-open-right {
-  from { transform: translateX(-180px); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .capiz-left,
-  .capiz-right { animation: none; }
 }
 
 @media print {

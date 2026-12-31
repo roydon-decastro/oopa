@@ -3,7 +3,7 @@ import PropertyForm from "@/components/PropertyForm";
 import { createProperty } from "@/app/dashboard/actions";
 import { requireOwner } from "@/lib/session";
 
-export const metadata = { title: "Add a property · Oopa" };
+export const metadata = { title: "Add a property · Athom" };
 
 export default async function NewPropertyPage({ searchParams }: { searchParams: Promise<{ type?: string }> }) {
   const { type } = await searchParams;

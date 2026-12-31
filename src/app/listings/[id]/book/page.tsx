@@ -6,7 +6,7 @@ import { bookableUnit, takenDates } from "@/lib/booking";
 import { requireUser } from "@/lib/session";
 import { clock, nightsBetween, quoteFor, shortDate, stayProblem, todayPH } from "@/lib/stay";
 
-export const metadata = { title: "Book your stay · Oopa", robots: { index: false, follow: false } };
+export const metadata = { title: "Book your stay · Athom", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 export default async function BookPage({ params, searchParams }: {

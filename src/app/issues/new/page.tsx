@@ -3,7 +3,7 @@ import IssueForm from "@/components/IssueForm";
 import { rentedUnits } from "@/lib/issue-access";
 import { requireUser } from "@/lib/session";
 
-export const metadata = { title: "Report an issue · Oopa" };
+export const metadata = { title: "Report an issue · Athom" };
 
 export default async function NewIssue({ searchParams }: { searchParams: Promise<{ property?: string }> }) {
   const { property: wanted } = await searchParams;

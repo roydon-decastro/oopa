@@ -11,7 +11,7 @@ import { meterRows, validDate } from "@/lib/meter-rows";
 import { describeTerms, effectiveTerms, UTILITY_LABEL, type Utility } from "@/lib/utilities";
 import UtilityIcon from "@/components/UtilityIcon";
 
-export const metadata = { title: "Meter readings · Oopa" };
+export const metadata = { title: "Meter readings · Athom" };
 
 export default async function BuildingMeters({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ utility?: string; date?: string }>;

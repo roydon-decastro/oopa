@@ -6,7 +6,7 @@ import { publicListing } from "@/lib/visibility";
 import PropertyCard from "@/components/PropertyCard";
 import { PROPERTY_TYPES } from "@/lib/ph";
 
-export const metadata = { title: "Browse rentals · Oopa" };
+export const metadata = { title: "Browse rentals · Athom" };
 
 const PAGE_SIZE = 12;
 
@@ -63,7 +63,7 @@ export default async function ListingsPage({ searchParams }: { searchParams: Pro
   };
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-10">
+    <main className="mx-auto max-w-7xl px-4 py-10">
       <h1 className="page-title">Rentals{q ? ` in ${q}` : " across the Philippines"}</h1>
 
       <form className="mt-6 grid gap-3 card p-4 sm:grid-cols-3 lg:grid-cols-[2fr_1.2fr_1fr_1fr_1.4fr_1.1fr_1.3fr]">
@@ -101,7 +101,7 @@ export default async function ListingsPage({ searchParams }: { searchParams: Pro
           No rentals match your search yet. Try a nearby city or a wider price range.
         </div>
       ) : (
-        <div className="mt-6 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {rows.map((p) => <PropertyCard key={p.id} p={p} />)}
         </div>
       )}

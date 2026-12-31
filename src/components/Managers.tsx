@@ -32,7 +32,7 @@ export default async function Managers({ place, name, owner, userId, back }: {
 
       <ul className="mt-6 divide-y divide-slate-200 card">
         <li className="p-4">
-          <p className="font-semibold">{owner.name}{isOwner && " (you)"} <span className="ml-1 rounded bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">Owner</span></p>
+          <p className="font-semibold">{owner.name}{isOwner && " (you)"} <span className="ml-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">Owner</span></p>
           <p className="break-all text-sm text-slate-600">{owner.email}</p>
         </li>
         {managers.map((m) => (
@@ -50,7 +50,7 @@ export default async function Managers({ place, name, owner, userId, back }: {
           return (
             <li key={m.id} className="p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="min-w-0 break-all font-semibold">{m.email} <span className="ml-1 rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">{expired ? "Invitation expired" : "Invited"}</span></p>
+                <p className="min-w-0 break-all font-semibold">{m.email} <span className="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">{expired ? "Invitation expired" : "Invited"}</span></p>
                 <RemoveManager id={m.id} label="Cancel invitation" confirm="Yes, cancel it" />
               </div>
               {expired ? <p className="mt-2 text-sm text-slate-600">Invite them again below to make a new link.</p> : <InviteLink url={`${SITE_URL}/manage/${m.token}`} email={m.email} />}

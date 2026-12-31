@@ -35,7 +35,7 @@ export const auth = betterAuth({
           });
           if (u?.suspendedAt) {
             throw new APIError("FORBIDDEN", {
-              message: "This account has been suspended. Contact Oopa support if you think this is a mistake.",
+              message: "This account has been suspended. Contact Athom support if you think this is a mistake.",
             });
           }
         },

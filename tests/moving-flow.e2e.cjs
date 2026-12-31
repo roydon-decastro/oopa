@@ -51,7 +51,7 @@ const day = (n) => new Date(Date.now() + 8 * 36e5 + n * 864e5).toISOString().sli
   const app = r.url().match(/applications\/([0-9a-f-]+)/)[1];
   const url = (p) => `${base}/applications/${app}/${p}`;
   assert((await r.goto(url('move-out'))).status() === 404, 'no move-out before approval');
-  await o.goto(url('checklist/move-in')); assert(o.url().endsWith('/applications') || (await o.innerText('body')).includes('404'), 'no checklist before approval');
+  assert((await o.goto(url('checklist/move-in'))).status() === 404, 'no checklist before approval');
   await o.goto(base + '/dashboard/applications'); await o.click('button:has-text("Approve")');
 
   // Move-in checklist: draft first, hidden from the renter

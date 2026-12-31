@@ -36,9 +36,9 @@ async function load(id: string) {
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const p = await load((await params).id);
-  if (!p || !isPublicListing(p)) return { title: "Listing not found · Oopa" };
+  if (!p || !isPublicListing(p)) return { title: "Listing not found · Athom" };
   return {
-    title: `${p.title} · ${priceLabel(p)} · Oopa`,
+    title: `${p.title} · ${priceLabel(p)} · Athom`,
     description: p.description.slice(0, 160),
     openGraph: { images: [...p.photos, ...(p.building?.photos ?? [])].slice(0, 1).map((x) => x.url) },
   };
@@ -98,11 +98,11 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
   ];
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8">
+    <main className="mx-auto max-w-7xl px-4 py-8">
       <Link href="/listings" className="text-sm text-slate-500 hover:text-emerald-700">← All rentals</Link>
       {p.removedAt ? (
         <p className="mt-4 rounded-md bg-red-50 px-4 py-2 text-sm text-red-800">
-          This listing was taken down by Oopa and is hidden from renters.{p.removedReason ? ` Reason: ${p.removedReason}` : ""}
+          This listing was taken down by Athom and is hidden from renters.{p.removedReason ? ` Reason: ${p.removedReason}` : ""}
         </p>
       ) : !isPublicListing(p) && (
         <p className="mt-4 rounded-md bg-amber-50 px-4 py-2 text-sm text-amber-800">
@@ -111,19 +111,19 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
       )}
 
       {photos.length <= 1 ? (
-        <div className="mt-4 aspect-[16/9] max-h-[480px] w-full overflow-hidden rounded-2xl bg-slate-100">
+        <div className="mt-4 aspect-[16/9] max-h-[480px] w-full overflow-hidden rounded-[2rem] bg-slate-100">
           {photos[0] ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={photos[0].url} alt="" className="h-full w-full object-cover" />
           ) : (
             <div className="relative h-full">
               <SceneArt seed={p.id} type={p.type} wide />
-              <span className="absolute right-4 bottom-4 rounded bg-white/90 px-2.5 py-1 text-sm text-slate-700">No photos yet</span>
+              <span className="absolute right-4 bottom-4 rounded-full bg-white/90 px-2.5 py-1 text-sm text-slate-700">No photos yet</span>
             </div>
           )}
         </div>
       ) : (
-        <div className="mt-4 grid max-h-[480px] grid-cols-4 grid-rows-2 gap-2 overflow-hidden rounded-2xl">
+        <div className="mt-4 grid max-h-[480px] grid-cols-4 grid-rows-2 gap-2 overflow-hidden rounded-[2rem]">
           {photos.slice(0, 5).map((ph, i) => (
             // eslint-disable-next-line @next/next/no-img-element
             <img key={ph.id} src={ph.url} alt=""
@@ -142,7 +142,7 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
             </Link>
           )}
 
-          <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-5 border-y border-slate-300 py-6 sm:grid-cols-4">
+          <dl className="card mt-8 grid grid-cols-2 gap-x-6 gap-y-5 p-6 sm:grid-cols-4">
             {facts.map(([k, v]) => (
               <div key={k} className={k === "Electricity" || k === "Water" ? "col-span-2" : ""}>
                 <dt className="text-sm text-slate-500">{k}</dt>
@@ -174,8 +174,8 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
           {amenities.length > 0 && (
             <section className="mt-10">
               <h2 className="section-title">Amenities</h2>
-              <ul className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-slate-700 sm:grid-cols-3">
-                {amenities.map((a) => <li key={a} className="border-t border-slate-200 pt-2">{a}</li>)}
+              <ul className="mt-4 flex flex-wrap gap-2">
+                {amenities.map((a) => <li key={a} className="pill px-4 py-1.5 text-sm">{a}</li>)}
               </ul>
             </section>
           )}
@@ -187,15 +187,15 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
             </section>
           )}
           <p className="mt-8 text-sm text-slate-500">
-            Listed by {p.owner.name} · on Oopa since {p.owner.createdAt.getFullYear()}
+            Listed by {p.owner.name} · on Athom since {p.owner.createdAt.getFullYear()}
           </p>
         </div>
 
         <aside className="h-fit card p-6 lg:sticky lg:top-6">
           {bnb ? (
             <>
-              <p className="mb-4 text-4xl font-medium">
-                {formatPHP(p.nightlyRatePhp ?? 0)}<span className="font-sans text-base font-normal text-slate-500">/night</span>
+              <p className="mb-4 text-4xl font-semibold">
+                {formatPHP(p.nightlyRatePhp ?? 0)}<span className="text-base font-normal text-slate-500">/night</span>
               </p>
               <BookingWidget propertyId={p.id} nightlyRatePhp={p.nightlyRatePhp ?? 0} terms={stay} taken={taken} today={todayPH()} availableFrom={p.availableFrom}
                 canBook={!isOwner && isPublicListing(p)} signedIn={!!session} />
@@ -216,15 +216,15 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
             </>
           ) : (
           <>
-          <p className="text-4xl font-medium">
-            {formatPHP(p.monthlyRentPhp)}<span className="font-sans text-base font-normal text-slate-500">{perBed ? " per bed" : ""}/month</span>
+          <p className="text-4xl font-semibold">
+            {formatPHP(p.monthlyRentPhp)}<span className="text-base font-normal text-slate-500">{perBed ? " per bed" : ""}/month</span>
           </p>
           {perBed && (
             <p className={`mt-1 text-sm font-medium ${free ? "text-emerald-700" : "text-slate-500"}`}>
               {free ? `${free} bed${free === 1 ? "" : "s"} available` : opening ? "1 bed opening up" : "All beds taken"}
             </p>
           )}
-          {opens && <p className="mt-2 w-fit rounded bg-sky-100 px-3 py-1 text-sm font-medium text-sky-900">Available from {shortDate(opens)}</p>}
+          {opens && <p className="mt-2 w-fit rounded-full bg-sky-100 px-3 py-1 text-sm font-medium text-sky-900">Available from {shortDate(opens)}</p>}
           <p className="mt-2 text-sm text-slate-600">
             {p.advanceMonths} month{p.advanceMonths === 1 ? "" : "s"} advance + {p.depositMonths} month{p.depositMonths === 1 ? "" : "s"} deposit
           </p>

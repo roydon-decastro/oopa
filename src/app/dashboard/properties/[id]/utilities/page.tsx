@@ -10,7 +10,7 @@ import { meterRows, validDate } from "@/lib/meter-rows";
 import { describeTerms, effectiveTerms, formatPHP2, formatRate, UNIT, UTILITY_LABEL, type Utility } from "@/lib/utilities";
 import UtilityIcon from "@/components/UtilityIcon";
 
-export const metadata = { title: "Utility bills · Oopa" };
+export const metadata = { title: "Utility bills · Athom" };
 
 export default async function PropertyUtilities({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ date?: string }>;

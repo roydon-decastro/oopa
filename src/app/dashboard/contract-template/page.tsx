@@ -10,7 +10,7 @@ import { DEFAULT_CONTRACT_TEMPLATE, upgradeTemplate } from "@/lib/contract-templ
 import ContractTemplateForm from "@/components/ContractTemplateForm";
 import LessorProfileForm from "@/components/LessorProfileForm";
 
-export const metadata = { title: "My contract template · Oopa" };
+export const metadata = { title: "My contract template · Athom" };
 export const dynamic = "force-dynamic";
 
 export default async function ContractTemplatePage({ searchParams }: { searchParams: Promise<{ reset?: string; type?: string }> }) {
@@ -35,10 +35,10 @@ export default async function ContractTemplatePage({ searchParams }: { searchPar
       </nav>
       {bnb ? <p className="mt-4 text-slate-600">
         Guests read and sign this agreement when they book one of your bed and breakfast units, and you sign it by confirming the booking.
-        You don&apos;t need to replace anything in [BRACKETS]: Oopa fills in the guest, dates, prices and house rules for each booking.
+        You don&apos;t need to replace anything in [BRACKETS]: Athom fills in the guest, dates, prices and house rules for each booking.
       </p> : <p className="mt-4 text-slate-600">
         Every contract you prepare starts from this wording. You don&apos;t need to replace anything in [BRACKETS]: when you prepare a
-        contract, Oopa shows a <strong>Contract details</strong> form already filled in from your details below, the listing and the
+        contract, Athom shows a <strong>Contract details</strong> form already filled in from your details below, the listing and the
         renter&apos;s lease application, and puts those answers into the contract for you.
       </p>}
       <div className="mt-6">
@@ -50,9 +50,9 @@ export default async function ContractTemplatePage({ searchParams }: { searchPar
           ? "Optional. Prices, times, fees and house rules come from each unit, so change the wording only if you want different terms for all your bookings. Agreements already signed don\u2019t change when you edit this."
           : "Optional. Change the wording only if you want different terms for all your contracts, such as the rent due day, penalties or rules. Contracts you already prepared don\u2019t change when you edit this."}
       </p>
-      {reset && <p className="mt-4 rounded-md bg-emerald-50 px-4 py-3 text-sm text-emerald-800">Your template is back to Oopa&apos;s default.</p>}
+      {reset && <p className="mt-4 rounded-md bg-emerald-50 px-4 py-3 text-sm text-emerald-800">Your template is back to Athom&apos;s default.</p>}
       <p className="mt-4 text-sm text-slate-600">
-        {own ? "You're using your own saved template." : "You're using Oopa's default template. Save it to make it your own."}
+        {own ? "You're using your own saved template." : "You're using Athom's default template. Save it to make it your own."}
         {" "}Please have a lawyer check your template before you rely on it.
       </p>
 

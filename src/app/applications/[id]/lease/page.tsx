@@ -13,7 +13,7 @@ import DecisionButtons from "@/components/DecisionButtons";
 import PrintButton from "@/components/PrintButton";
 import PrintSheet from "@/components/PrintSheet";
 
-export const metadata = { title: "Lease application · Oopa", robots: { index: false, follow: false } };
+export const metadata = { title: "Lease application · Athom", robots: { index: false, follow: false } };
 
 const date = (d: string | Date, style: "medium" | "long" = "long") =>
   new Date(d).toLocaleDateString("en-PH", { dateStyle: style, timeZone: "Asia/Manila" });
@@ -51,7 +51,7 @@ export default async function LeaseView({ params, searchParams }: {
           <p className="text-sm text-slate-600">{t.propertyTitle}</p>
         </div>
         <div className="text-right print:hidden">
-          <span className={`rounded px-2 py-0.5 text-xs font-medium ${APP_STATUS[row.status].style}`}>{APP_STATUS[row.status].label}</span>
+          <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${APP_STATUS[row.status].style}`}>{APP_STATUS[row.status].label}</span>
           {isOwner && <div className="mt-2"><DecisionButtons id={row.id} status={row.status} /></div>}
           {isOwner && row.status === "approved" && (
             <Link href={`/applications/${row.id}/contract${row.contract ? "" : "/edit"}`} className="btn mt-2 px-3 py-1.5 text-sm">

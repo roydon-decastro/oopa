@@ -10,7 +10,7 @@ import { DEFAULT_CONTRACT_TEMPLATE, commercialTemplate, upgradeTemplate } from "
 import { leaseTermsFor, type LeaseFormData } from "@/lib/lease";
 import ContractBodyForm from "@/components/ContractBodyForm";
 
-export const metadata = { title: "Prepare contract · Oopa", robots: { index: false, follow: false } };
+export const metadata = { title: "Prepare contract · Athom", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 export default async function EditContract({ params }: { params: Promise<{ id: string }> }) {

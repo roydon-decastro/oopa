@@ -7,7 +7,7 @@ export default function LogoutButton() {
   const router = useRouter();
   return (
     <button
-      className="text-slate-600 hover:text-slate-900"
+      className="btn px-5 py-2"
       onClick={async () => {
         await authClient.signOut();
         router.push("/");

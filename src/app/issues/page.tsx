@@ -6,7 +6,7 @@ import { issue, issueMessage } from "@/db/schema";
 import { rentedUnits } from "@/lib/issue-access";
 import { requireUser } from "@/lib/session";
 
-export const metadata = { title: "My issues · Oopa" };
+export const metadata = { title: "My issues · Athom" };
 
 export default async function MyIssues() {
   const { user } = await requireUser("/issues");

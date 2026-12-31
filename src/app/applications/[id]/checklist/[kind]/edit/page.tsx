@@ -14,7 +14,7 @@ import { requireUser } from "@/lib/session";
 import { shortDate, todayPH } from "@/lib/stay";
 import { UNIT, effectiveTerms, type Utility } from "@/lib/utilities";
 
-export const metadata = { title: "Fill in a checklist · Oopa", robots: { index: false, follow: false } };
+export const metadata = { title: "Fill in a checklist · Athom", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 export default async function EditChecklist({ params }: { params: Promise<{ id: string; kind: string }> }) {

@@ -6,7 +6,7 @@ import { tenancyFor } from "@/lib/inspection-access";
 import { requireUser } from "@/lib/session";
 import { nightsBetween, shortDate, todayPH } from "@/lib/stay";
 
-export const metadata = { title: "Moving out · Oopa", robots: { index: false, follow: false } };
+export const metadata = { title: "Moving out · Athom", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 const SAVED: Record<string, string> = {

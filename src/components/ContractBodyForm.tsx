@@ -57,7 +57,7 @@ export default function ContractBodyForm({ applicationId, initialBody, template,
         {input("lessorCivilStatus", "Your civil status", { list: "civil-status", hint: "e.g. single, married" })}
         {input("lessorCitizenship", "Your citizenship")}
         {input("lessorAddress", "Your residence address", { wide: true })}
-      </>, "Oopa remembers your civil status, citizenship and address for your next contract.")}
+      </>, "Athom remembers your civil status, citizenship and address for your next contract.")}
       {group("The renter", <>
         {input("renterName", "Renter's full name", { wide: true })}
         {input("renterCivilStatus", "Renter's civil status", { list: "civil-status", hint: "e.g. single, married" })}
@@ -129,7 +129,7 @@ export default function ContractBodyForm({ applicationId, initialBody, template,
         )}
       </div>
       <p className="text-xs text-slate-500">
-        The renter gets an email and can read the contract on Oopa. Either of you can print it for signing.
+        The renter gets an email and can read the contract on Athom. Either of you can print it for signing.
         {!sent && " Sending it also unpublishes your listing, so no one else applies."}
       </p>
     </form>

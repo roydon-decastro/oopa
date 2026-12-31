@@ -34,11 +34,11 @@ async function load(id: string) {
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const b = await load((await params).id);
-  if (!b || b.owner.suspendedAt) return { title: "Building not found · Oopa" };
+  if (!b || b.owner.suspendedAt) return { title: "Building not found · Athom" };
   const monthly = b.units.filter((u) => !isBnb(u));
   const from = monthly.length ? ` from ${formatPHP(Math.min(...monthly.map((u) => u.monthlyRentPhp)))}/mo` : "";
   return {
-    title: `${b.name}, ${b.city}: ${b.isDormitory ? "dorm beds" : "units"} for rent${from} · Oopa`,
+    title: `${b.name}, ${b.city}: ${b.isDormitory ? "dorm beds" : "units"} for rent${from} · Athom`,
     description: b.description.slice(0, 160),
     openGraph: { images: b.photos[0] ? [b.photos[0].url] : [] },
   };
@@ -63,11 +63,11 @@ export default async function BuildingPage({ params }: { params: Promise<{ id: s
   const freeBeds = now.reduce((n, u) => n + (bedsLeft(u) ?? 0), 0);
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8">
+    <main className="mx-auto max-w-7xl px-4 py-8">
       <Link href="/listings" className="text-sm text-slate-500 hover:text-emerald-700">← All rentals</Link>
 
-      <div className="mt-4 grid max-h-[420px] grid-cols-4 grid-rows-2 gap-2 overflow-hidden rounded-2xl">
-        {b.photos.length === 0 && <div className="col-span-4 row-span-2 relative aspect-[16/9] sm:aspect-[16/6]"><SceneArt seed={b.id} type="apartment" wide /><span className="absolute right-4 bottom-4 rounded bg-white/90 px-2.5 py-1 text-sm text-slate-700">No photos yet</span></div>}
+      <div className="mt-4 grid max-h-[420px] grid-cols-4 grid-rows-2 gap-2 overflow-hidden rounded-[2rem]">
+        {b.photos.length === 0 && <div className="col-span-4 row-span-2 relative aspect-[16/9] sm:aspect-[16/6]"><SceneArt seed={b.id} type="apartment" wide /><span className="absolute right-4 bottom-4 rounded-full bg-white/90 px-2.5 py-1 text-sm text-slate-700">No photos yet</span></div>}
         {b.photos.slice(0, 5).map((ph, i) => (
           // eslint-disable-next-line @next/next/no-img-element
           <img key={ph.id} src={ph.url} alt=""

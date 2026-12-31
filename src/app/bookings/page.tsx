@@ -7,7 +7,7 @@ import { requireUser } from "@/lib/session";
 import { formatPHP } from "@/lib/format";
 import { bookingLabel, nightsLabel, shortDate, todayPH, type StayQuote } from "@/lib/stay";
 
-export const metadata = { title: "My bookings · Oopa" };
+export const metadata = { title: "My bookings · Athom" };
 
 export default async function MyBookings() {
   const { user } = await requireUser("/bookings");
@@ -49,7 +49,7 @@ export default async function MyBookings() {
                     {cover ? <img src={cover.url} alt="" className="h-full w-full object-cover" /> : <SceneArt seed={b.property.id} type="bnb" />}
                   </div>
                   <div>
-                    <span className={`rounded px-2 py-0.5 text-xs font-medium ${s.style}`}>{s.label}</span>
+                    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${s.style}`}>{s.label}</span>
                     <p className="mt-1 font-semibold">{b.property.title}</p>
                     <p className="text-sm text-slate-600">{shortDate(b.checkIn)} to {shortDate(b.checkOut)} · {nightsLabel(q.nights)} · {formatPHP(q.totalPhp)}</p>
                     <p className="text-sm text-slate-600">{b.property.city}, {b.property.province}</p>

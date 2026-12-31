@@ -30,8 +30,8 @@ export default function ContractTemplateForm({ initial, isDefault, kind = "lease
         <button className="btn" name="intent" value="save" disabled={pending} onClick={() => setDirty(false)}>Save my template</button>
         {!isDefault && (
           <button className="btn-outline" name="intent" value="reset" disabled={pending} formNoValidate
-            onClick={(e) => { if (!confirm(`Replace your template with Oopa's default? Your changes will be lost. ${kind === "bnb" ? "Agreements already signed" : "Contracts you already prepared"} won't change.`)) e.preventDefault(); }}>
-            Reset to Oopa default
+            onClick={(e) => { if (!confirm(`Replace your template with Athom's default? Your changes will be lost. ${kind === "bnb" ? "Agreements already signed" : "Contracts you already prepared"} won't change.`)) e.preventDefault(); }}>
+            Reset to Athom default
           </button>
         )}
       </div>

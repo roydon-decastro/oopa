@@ -14,7 +14,7 @@ import { STATUS_LABEL } from "@/lib/ph";
 import SceneArt from "@/components/SceneArt";
 import ListingActions from "@/components/ListingActions";
 
-export const metadata = { title: "My listings · Oopa" };
+export const metadata = { title: "My listings · Athom" };
 
 const BANNERS: Record<string, string> = {
   published: "Your listing is live.",
@@ -192,12 +192,12 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <span className={`rounded px-2 py-0.5 text-xs font-medium ${STATUS_STYLE[l.status]}`}>
+                  <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_STYLE[l.status]}`}>
                     {STATUS_LABEL[l.status]}
                   </span>
                   {l.removedAt && (
-                    <Link href={`/dashboard/properties/${l.id}/edit`} className="rounded bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800 hover:underline">
-                      Taken down by Oopa · see why
+                    <Link href={`/dashboard/properties/${l.id}/edit`} className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800 hover:underline">
+                      Taken down by Athom · see why
                     </Link>
                   )}
                   {isBnb(l) ? (
